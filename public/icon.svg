@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bq-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="bq-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bq-bg)" />
+  <!-- Subtle inner rim -->
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="6" />
+  <!-- Academic Crest / Open Book + Band Star -->
+  <g transform="translate(256, 266)">
+    <!-- Open book left page -->
+    <path d="M-128,-56 C-128,-74 -112,-86 -94,-84 L-14,-74 C-4,-73 0,-64 0,-54 L0,96 C-16,84 -52,78 -110,84 C-121,85 -128,77 -128,66 Z" fill="#FFFFFF" />
+    <!-- Open book right page -->
+    <path d="M128,-56 C128,-74 112,-86 94,-84 L14,-74 C4,-73 0,-64 0,-54 L0,96 C16,84 52,78 110,84 C121,85 128,77 128,66 Z" fill="#ECFDF5" />
+    <!-- Book page lines -->
+    <rect x="-100" y="-42" width="68" height="12" rx="6" fill="#059669" fill-opacity="0.28" />
+    <rect x="-100" y="-14" width="54" height="12" rx="6" fill="#059669" fill-opacity="0.28" />
+    <rect x="-100" y="14" width="64" height="12" rx="6" fill="#059669" fill-opacity="0.28" />
+    <rect x="32" y="-42" width="68" height="12" rx="6" fill="#059669" fill-opacity="0.22" />
+    <rect x="32" y="-14" width="56" height="12" rx="6" fill="#059669" fill-opacity="0.22" />
+    <rect x="32" y="14" width="62" height="12" rx="6" fill="#059669" fill-opacity="0.22" />
+    <!-- Spine -->
+    <rect x="-4" y="-66" width="8" height="162" rx="4" fill="#047857" fill-opacity="0.35" />
+    <!-- Band 9 Crown / Star emblem above book -->
+    <path d="M0,-166 L18,-128 L60,-122 L30,-94 L37,-54 L0,-73 L-37,-54 L-30,-94 L-60,-122 L-18,-128 Z" fill="url(#bq-gold)" />
+  </g>
+</svg>

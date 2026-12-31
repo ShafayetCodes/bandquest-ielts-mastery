@@ -9,6 +9,7 @@ import { MockTestsView } from './components/MockTestsView';
 import { SpeakingStudioView } from './components/SpeakingStudioView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { BackupSyncModal } from './components/BackupSyncModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { getLessonById } from './data/ieltsCurriculum';
 import type {
   IeltsSkill,
@@ -333,6 +334,8 @@ export default function App() {
             onClose={() => setBackupOpen(false)}
           />
         )}
+
+        <OfflineIndicator />
       </div>
     </ErrorBoundary>
   );
