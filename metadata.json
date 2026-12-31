@@ -1,0 +1,6 @@
+{
+  "name": "BandQuest — IELTS Mastery",
+  "description": "Offline-first Duolingo-style IELTS preparation platform covering Listening, Reading, Writing, and Speaking with timed mock tests, projected band score analytics, daily streaks, and interactive speaking practice.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

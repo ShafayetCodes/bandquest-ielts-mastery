@@ -1,0 +1,138 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBand(val) {
+      return (val is int || val is float) && val >= 0 && val <= 9;
+    }
+
+    function isValidBandSummary(summary) {
+      return summary is map
+        && summary.keys().hasAll(['listening', 'reading', 'writing', 'speaking', 'overall'])
+        && summary.keys().hasOnly(['listening', 'reading', 'writing', 'speaking', 'overall'])
+        && isValidBand(summary.listening)
+        && isValidBand(summary.reading)
+        && isValidBand(summary.writing)
+        && isValidBand(summary.speaking)
+        && isValidBand(summary.overall);
+    }
+
+    function isValidCompletedLessons(lessons) {
+      return lessons is list
+        && lessons.size() <= 40
+        && (lessons.size() == 0 || (lessons[0] is string && lessons[0].size() >= 1 && lessons[0].size() <= 64));
+    }
+
+    // Validation Blueprint (called on both create and update)
+    function isValidUserProgressBackup(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'targetBand',
+          'streakDays',
+          'longestStreak',
+          'xp',
+          'dailyXpGoal',
+          'lastStudyDate',
+          'completedLessonIds',
+          'recentBandSummary',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'targetBand',
+          'streakDays',
+          'longestStreak',
+          'xp',
+          'dailyXpGoal',
+          'lastStudyDate',
+          'completedLessonIds',
+          'recentBandSummary',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && (data.targetBand is int || data.targetBand is float)
+        && data.targetBand >= 5 && data.targetBand <= 9
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000
+        && data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.dailyXpGoal is int && data.dailyXpGoal >= 20 && data.dailyXpGoal <= 200
+        && data.lastStudyDate is string
+        && data.lastStudyDate.size() == 10
+        && data.lastStudyDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidCompletedLessons(data.completedLessonIds)
+        && isValidBandSummary(data.recentBandSummary)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Compact opt-in per-user backup document
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProgressBackup(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProgressBackup(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'targetBand',
+          'streakDays',
+          'longestStreak',
+          'xp',
+          'dailyXpGoal',
+          'lastStudyDate',
+          'completedLessonIds',
+          'recentBandSummary',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId);
+    }
+  }
+}

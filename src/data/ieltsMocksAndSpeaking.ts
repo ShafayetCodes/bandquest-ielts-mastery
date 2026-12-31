@@ -1,0 +1,356 @@
+import type { IeltsMockTest, SpeakingPrompt } from '../types/ielts';
+
+export const IELTS_MOCK_TESTS: IeltsMockTest[] = [
+  {
+    id: 'mock-full-academic',
+    title: 'Full IELTS Academic Mini-Mock',
+    subtitle: 'All 4 test sections in one timed sitting: Listening, Reading, Writing, and Speaking',
+    mode: 'full',
+    durationMinutes: 20,
+    questionCount: 6,
+    difficultyLabel: 'Band 6.5–8.5 Calibration',
+    questions: [
+      {
+        id: 'mf-l1',
+        skill: 'listening',
+        subSkill: 'Form & Detail Listening',
+        audioScript:
+          'Welcome to the Coastal Marine Research Station orientation. Our field boat departs every Tuesday and Thursday at 7:30 a.m. sharp from Pier Four. Please note that Pier Two is closed for repairs until November. Equipment lockers cost 15 pounds per month, or 35 pounds for the full three-month fellowship.',
+        prompt: 'From which pier does the research boat currently depart, and what is the 3-month locker fee?',
+        options: [
+          'Pier Two · £15',
+          'Pier Four · £35',
+          'Pier Four · £15',
+          'Pier Two · £35',
+        ],
+        correctAnswer: 'Pier Four · £35',
+        explanation: 'Pier Two is closed for repairs (distractor); the boat leaves from Pier Four and the 3-month fellowship rate is £35.',
+      },
+      {
+        id: 'mf-l2',
+        skill: 'listening',
+        subSkill: 'Academic Lecture Notes',
+        audioScript:
+          'When archaeologists dated ancient Roman harbour concrete, they wondered why structures submerged in seawater for two millennia remained intact while modern Portland cement erodes within decades. Spectral imaging revealed that seawater percolating through volcanic ash actually triggers mineral crystals called Al-tobermorite to grow inside micro-cracks, reinforcing the concrete over time.',
+        prompt: 'Why has ancient Roman marine concrete survived for two millennia?',
+        options: [
+          'Romans coated underwater piers with waterproof bitumen tar',
+          'Seawater reacts with volcanic ash to grow reinforcing mineral crystals',
+          'Mediterranean waters contain lower salt concentrations than Atlantic oceans',
+          'Roman concrete excluded limestone completely',
+        ],
+        correctAnswer: 'Seawater reacts with volcanic ash to grow reinforcing mineral crystals',
+        explanation: 'Seawater infiltrating volcanic ash grows Al-tobermorite crystals that strengthen the concrete over centuries.',
+      },
+      {
+        id: 'mf-r1',
+        skill: 'reading',
+        subSkill: 'True / False / Not Given',
+        passage:
+          'In 1996, architect Mick Pearce completed the Eastgate Centre in Harare, Zimbabwe—a sprawling office and shopping complex built without conventional air-conditioning. Drawing inspiration from self-cooling termite mounds, Pearce integrated high-thermal-mass concrete vaults and a network of chimney vents. During cool nights, fans draw fresh air through the lower floors, chilling the concrete slabs; throughout the sweltering afternoon, those chilled slabs absorb indoor heat while warm air rises naturally out of the roof stacks. Independent energy audits confirmed Eastgate consumes roughly 35 percent less electricity than comparable air-conditioned office blocks in the same climate.',
+        prompt: 'TRUE, FALSE, or NOT GIVEN: The Eastgate Centre relies solely on wind pressure and uses no mechanical fans at all.',
+        options: ['TRUE', 'FALSE', 'NOT GIVEN'],
+        correctAnswer: 'FALSE',
+        explanation: 'The passage explicitly notes that "fans draw fresh air through the lower floors" at night, contradicting "uses no mechanical fans".',
+      },
+      {
+        id: 'mf-r2',
+        skill: 'reading',
+        subSkill: 'Academic Paraphrase',
+        passage:
+          'In 1996, architect Mick Pearce completed the Eastgate Centre in Harare, Zimbabwe—a sprawling office and shopping complex built without conventional air-conditioning. Drawing inspiration from self-cooling termite mounds, Pearce integrated high-thermal-mass concrete vaults and a network of chimney vents. During cool nights, fans draw fresh air through the lower floors, chilling the concrete slabs; throughout the sweltering afternoon, those chilled slabs absorb indoor heat while warm air rises naturally out of the roof stacks. Independent energy audits confirmed Eastgate consumes roughly 35 percent less electricity than comparable air-conditioned office blocks in the same climate.',
+        prompt: 'What thermal function do the concrete slabs perform during the afternoon?',
+        options: [
+          'They block sunlight from entering lower retail windows',
+          'They absorb heat from inside the building after being cooled overnight',
+          'They generate electricity via solar thermal storage',
+          'They trap warm air on the ground floor for winter heating',
+        ],
+        correctAnswer: 'They absorb heat from inside the building after being cooled overnight',
+        explanation: 'The slabs are chilled overnight and then absorb indoor heat during the hot afternoon.',
+      },
+      {
+        id: 'mf-w1',
+        skill: 'writing',
+        subSkill: 'Task 2 Argument Structure',
+        isWritingTask: true,
+        minWords: 90,
+        keywords: ['cities', 'green', 'parks', 'housing', 'urban', 'sustainable', 'however', 'consequently'],
+        prompt:
+          'IELTS Writing Task 2 (Mini-Mock): As urban populations grow, some planners prioritize high-density housing over public parks. To what extent do you agree or disagree? Write at least 90 words with a clear position and 2–3 paragraphs.',
+        explanation:
+          'Strong Task 2 essays establish an immediate thesis, acknowledge housing affordability pressures, and explain why accessible green infrastructure remains vital for public health and urban cooling.',
+      },
+      {
+        id: 'mf-s1',
+        skill: 'speaking',
+        subSkill: 'Part 2 Long Turn Structure',
+        isSpeakingTask: true,
+        cueBullets: [
+          'What skill you learned and when',
+          'Why you decided to learn it',
+          'What challenges you encountered along the way',
+          'How this skill benefits your life today',
+        ],
+        keywords: ['challenging', 'consistent', 'eventually', 'confidence', 'rewarding', 'practice'],
+        prompt: 'Speaking Part 2 Cue Card: Describe a practical skill you learned outside of school that proved unexpectedly useful.',
+        explanation:
+          'Hit all four cue bullets, maintain steady pacing (110–160 WPM), and finish with a forward-looking reflection.',
+      },
+    ],
+  },
+  {
+    id: 'mock-reading-bio',
+    title: 'Academic Reading Timed Mock',
+    subtitle: 'Full 350-word academic passage on Cognitive Load & Deep Reading with T/F/NG and inference',
+    mode: 'reading',
+    durationMinutes: 12,
+    questionCount: 4,
+    difficultyLabel: 'Band 7.0–8.5 Academic',
+    questions: [
+      {
+        id: 'mr-1',
+        skill: 'reading',
+        subSkill: 'True / False / Not Given',
+        passage:
+          'Neuroscientists studying literacy emphasize that unlike spoken language, reading is not an innate biological instinct. Instead, the human brain recycles visual-recognition and auditory circuits to assemble a flexible "reading network" that adapts to the medium we read most often. When readers spend hours skimming hyperlinked feeds and short notifications, the brain strengthens rapid pattern-scanning pathways—a skill valuable for triaging information quickly.\n\nHowever, longitudinal experiments conducted by cognitive psychologist Maryanne Wolf and European literacy researchers reveal a trade-off known as the "screen inferiority effect." Participants asked to read complex expository texts on scrolling screens scored consistently lower on inferential comprehension and chronological recall than peers reading identical prose on printed paper, even when both groups reported equal confidence in their understanding.\n\nResearchers attribute this gap partly to spatial memory: physical pages provide tactile anchors ("near the top left of the second page") that scaffold mental maps of an argument. Encouragingly, the effect narrows substantially when digital readers slow down intentionally, annotate key claims, and disable background alerts—suggesting that reading habits, rather than glass screens alone, determine depth of comprehension.',
+        prompt: 'TRUE, FALSE, or NOT GIVEN: Human brains are genetically pre-wired for reading in the same way they are wired for speech.',
+        options: ['TRUE', 'FALSE', 'NOT GIVEN'],
+        correctAnswer: 'FALSE',
+        explanation: 'Paragraph 1 explicitly states that "unlike spoken language, reading is not an innate biological instinct."',
+      },
+      {
+        id: 'mr-2',
+        skill: 'reading',
+        subSkill: 'True / False / Not Given',
+        passage:
+          'Neuroscientists studying literacy emphasize that unlike spoken language, reading is not an innate biological instinct. Instead, the human brain recycles visual-recognition and auditory circuits to assemble a flexible "reading network" that adapts to the medium we read most often. When readers spend hours skimming hyperlinked feeds and short notifications, the brain strengthens rapid pattern-scanning pathways—a skill valuable for triaging information quickly.\n\nHowever, longitudinal experiments conducted by cognitive psychologist Maryanne Wolf and European literacy researchers reveal a trade-off known as the "screen inferiority effect." Participants asked to read complex expository texts on scrolling screens scored consistently lower on inferential comprehension and chronological recall than peers reading identical prose on printed paper, even when both groups reported equal confidence in their understanding.\n\nResearchers attribute this gap partly to spatial memory: physical pages provide tactile anchors ("near the top left of the second page") that scaffold mental maps of an argument. Encouragingly, the effect narrows substantially when digital readers slow down intentionally, annotate key claims, and disable background alerts—suggesting that reading habits, rather than glass screens alone, determine depth of comprehension.',
+        prompt: 'TRUE, FALSE, or NOT GIVEN: Older adults experience a stronger screen inferiority effect than university students.',
+        options: ['TRUE', 'FALSE', 'NOT GIVEN'],
+        correctAnswer: 'NOT GIVEN',
+        explanation: 'The passage never compares older adults with university students.',
+      },
+      {
+        id: 'mr-3',
+        skill: 'reading',
+        subSkill: 'Matching Headings',
+        passage:
+          'Researchers attribute this gap partly to spatial memory: physical pages provide tactile anchors ("near the top left of the second page") that scaffold mental maps of an argument. Encouragingly, the effect narrows substantially when digital readers slow down intentionally, annotate key claims, and disable background alerts—suggesting that reading habits, rather than glass screens alone, determine depth of comprehension.',
+        prompt: 'Which heading best captures the final paragraph?',
+        options: [
+          'Why paper supports spatial recall and how digital habits can close the gap',
+          'Why digital tablets should be banned from university libraries',
+          'How eye strain reduces reading speed on bright displays',
+          'The commercial decline of printed academic journals',
+        ],
+        correctAnswer: 'Why paper supports spatial recall and how digital habits can close the gap',
+        explanation: 'The final paragraph covers both spatial anchors on physical pages and intentional digital practices that narrow the comprehension gap.',
+      },
+      {
+        id: 'mr-4',
+        skill: 'reading',
+        subSkill: 'Academic Paraphrase',
+        passage:
+          'Participants asked to read complex expository texts on scrolling screens scored consistently lower on inferential comprehension and chronological recall than peers reading identical prose on printed paper, even when both groups reported equal confidence in their understanding.',
+        prompt: 'What surprising discrepancy emerged in the European literacy experiments?',
+        options: [
+          'Print readers felt less confident despite scoring higher',
+          'Screen readers felt just as confident despite lower inferential comprehension',
+          'Screen readers finished in half the time with equal accuracy',
+          'Both groups struggled equally with narrative fiction',
+        ],
+        correctAnswer: 'Screen readers felt just as confident despite lower inferential comprehension',
+        explanation: '"Both groups reported equal confidence" even though scrolling-screen readers scored consistently lower.',
+      },
+    ],
+  },
+  {
+    id: 'mock-listening-lecture',
+    title: 'Academic Listening Section Mock',
+    subtitle: '3 spoken IELTS Listening clips with distractors, map orientation, and lecture notes',
+    mode: 'listening',
+    durationMinutes: 10,
+    questionCount: 3,
+    difficultyLabel: 'Band 6.5–8.0 Listening',
+    questions: [
+      {
+        id: 'ml-1',
+        skill: 'listening',
+        subSkill: 'Form & Detail Listening',
+        audioScript:
+          'Hello, I am calling to book the seminar room for the Robotics Society workshop. We initially requested Saturday the 14th, but our guest speaker flies in late, so could we move it to Sunday the 15th from 2:00 to 5:00 p.m.? Also we will need 45 chairs instead of 30.',
+        prompt: 'Which date and seating capacity are confirmed for the Robotics Society workshop?',
+        options: ['Saturday 14th · 30 chairs', 'Sunday 15th · 45 chairs', 'Sunday 15th · 30 chairs', 'Saturday 14th · 45 chairs'],
+        correctAnswer: 'Sunday 15th · 45 chairs',
+        explanation: 'Both the date and chair count were revised by the caller during the sentence.',
+      },
+      {
+        id: 'ml-2',
+        skill: 'listening',
+        subSkill: 'Signposting & Directions',
+        audioScript:
+          'At the Science Museum entrance, ignore the main spiral staircase and head straight past the Planetarium Dome. Once you pass the café on your left, the Acoustics Lab is the glass-fronted studio immediately on your right.',
+        prompt: 'How do visitors reach the Acoustics Lab?',
+        options: [
+          'Climb the main spiral staircase',
+          'Walk straight past the Planetarium and café, then turn right',
+          'Turn left right before the Planetarium Dome',
+          'Exit behind the café courtyard',
+        ],
+        correctAnswer: 'Walk straight past the Planetarium and café, then turn right',
+        explanation: 'The speaker explicitly tells visitors to ignore the spiral staircase and go straight past the dome and café.',
+      },
+      {
+        id: 'ml-3',
+        skill: 'listening',
+        subSkill: 'Academic Lecture Notes',
+        audioScript:
+          'In behavioral economics, the "IKEA effect" describes why consumers assign disproportionately high value to products they partially assemble themselves. However, researchers discovered an important boundary condition: if the assembly process is excessively frustrating or fails to reach completion, the valuation bonus vanishes completely.',
+        prompt: 'When does the "IKEA effect" valuation bonus disappear?',
+        options: [
+          'When furniture is purchased online',
+          'When assembly is overly frustrating or left unfinished',
+          'When instructions include visual diagrams',
+          'When items are priced below twenty dollars',
+        ],
+        correctAnswer: 'When assembly is overly frustrating or left unfinished',
+        explanation: 'The lecturer signals the key condition with "However, researchers discovered an important boundary condition".',
+      },
+    ],
+  },
+  {
+    id: 'mock-writing-essay',
+    title: 'Writing Task 2 Timed Essay Mock',
+    subtitle: 'Official academic essay prompt with instant offline rubric + optional AI Examiner deep review',
+    mode: 'writing',
+    durationMinutes: 25,
+    questionCount: 1,
+    difficultyLabel: 'Band 7.0–9.0 Writing',
+    questions: [
+      {
+        id: 'mw-1',
+        skill: 'writing',
+        subSkill: 'Task 2 Argument Structure',
+        isWritingTask: true,
+        minWords: 150,
+        keywords: ['technology', 'universities', 'online', 'campus', 'collaboration', 'however', 'furthermore', 'consequently'],
+        prompt:
+          'Some educators believe university lectures should be replaced primarily by interactive online modules, while others argue that in-person campus instruction remains irreplaceable. Discuss both views and give your own opinion. (Aim for 150–280 words with 4 paragraphs.)',
+        explanation:
+          'Balance accessibility and self-paced replay benefits of online modules against spontaneous peer debate, lab mentorship, and community accountability on campus.',
+      },
+    ],
+  },
+];
+
+export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
+  {
+    id: 'sp-p1-1',
+    part: 'Part 1',
+    topic: 'Daily Routines & Focus',
+    question: 'What part of your daily routine helps you stay most productive, and has it changed in recent years?',
+    prepSeconds: 10,
+    speakSeconds: 45,
+    targetKeywords: ['morning', 'concentrate', 'distractions', 'habit', 'whereas', 'gradually'],
+    subSkill: 'Part 1 Natural Extending',
+    modelBand85:
+      'I would say my first hour after waking up is by far my most productive window. I deliberately keep my phone in another room and spend forty minutes tackling deep work before messages start pouring in. Interestingly, this is a fairly recent shift—back in university I used to be a total night owl, whereas now I find early mornings give me much clearer focus.',
+    followUpQuestion: 'Do you think people rely too heavily on productivity apps nowadays?',
+  },
+  {
+    id: 'sp-p1-2',
+    part: 'Part 1',
+    topic: 'Neighborhood & Green Spaces',
+    question: 'Is there a park or public place near your home that you enjoy visiting? What makes it appealing?',
+    prepSeconds: 10,
+    speakSeconds: 45,
+    targetKeywords: ['neighborhood', 'atmosphere', 'unwind', 'walking', 'community', 'accessible'],
+    subSkill: 'Part 1 Natural Extending',
+    modelBand85:
+      'Yes, there is a compact riverside trail about ten minutes on foot from my apartment. What makes it particularly appealing is how lively yet peaceful the atmosphere feels—you see joggers, retirees playing chess, and families strolling along the trees. Whenever I have had a demanding afternoon, a brisk twenty-minute walk there helps me completely unwind.',
+    followUpQuestion: 'How has your neighborhood changed over the past five years?',
+  },
+  {
+    id: 'sp-p2-1',
+    part: 'Part 2',
+    topic: 'A Memorable Learning Breakthrough',
+    question: 'Describe a challenging subject or skill that you initially struggled with but eventually mastered.',
+    cueBullets: [
+      'What the subject or skill was',
+      'Why you found it difficult at first',
+      'What strategy helped you overcome the struggle',
+      'Explain how mastering it made you feel',
+    ],
+    prepSeconds: 60,
+    speakSeconds: 120,
+    targetKeywords: ['initially', 'overwhelmed', 'breakthrough', 'consistent', 'strategy', 'confidence', 'perspective'],
+    subSkill: 'Part 2 Long Turn Structure',
+    modelBand85:
+      'The experience that immediately springs to mind is learning to deliver impromptu public speeches during my second year of college. Initially, I found it genuinely daunting because whenever I stood in front of an audience, my mind would go blank and I spoke far too rapidly. To put this in perspective, even a three-minute seminar presentation left me exhausted. The turning point came when a mentor advised me to stop memorizing scripts word for word and instead outline just three crisp signpost ideas on an index card. I started practicing for five minutes every evening, recording myself to catch hesitation fillers. Gradually, my pacing steadied and I began making natural eye contact. Looking back, overcoming that hurdle did far more than improve my grades—it gave me lasting confidence in interviews and reshaped how I approach any intimidating skill.',
+    followUpQuestion: 'Why do some learners give up right before they reach a breakthrough?',
+  },
+  {
+    id: 'sp-p2-2',
+    part: 'Part 2',
+    topic: 'An Inspiring Urban Space',
+    question: 'Describe a well-designed public building, library, or museum you have visited.',
+    cueBullets: [
+      'Where it is located and what it looks like',
+      'When and why you visited it',
+      'What features stood out most to you',
+      'Explain why you think its design works so well for visitors',
+    ],
+    prepSeconds: 60,
+    speakSeconds: 120,
+    targetKeywords: ['architecture', 'natural light', 'welcoming', 'sustainable', 'community', 'atmosphere'],
+    subSkill: 'Part 2 Long Turn Structure',
+    modelBand85:
+      'One public building that left a lasting impression on me is our city’s renovated central library right beside the main transit square. From the outside, it blends warm timber beams with floor-to-ceiling glass, so natural daylight floods every reading floor. I visited it last winter while preparing for exams, expecting a rigid, silent hall. What genuinely surprised me was how thoughtfully the architects zoned the interior: the ground floor buzzes with collaborative tables and a small café, while upper levels transition smoothly into acoustic quiet alcoves overlooking the courtyard. Because entry is completely free and the layout feels genuinely welcoming, students, remote workers, and older residents share the space effortlessly.',
+    followUpQuestion: 'Should cities spend more money restoring historic buildings or constructing modern eco-friendly ones?',
+  },
+  {
+    id: 'sp-p2-3',
+    part: 'Part 2',
+    topic: 'A Decision That Changed Your Plans',
+    question: 'Describe a time when you had to change your original plan unexpectedly and it turned out well.',
+    cueBullets: [
+      'What your original plan was',
+      'Why you had to change it',
+      'What you decided to do instead',
+      'Explain why the new outcome was better than expected',
+    ],
+    prepSeconds: 60,
+    speakSeconds: 120,
+    targetKeywords: ['unexpectedly', 'adaptable', 'alternative', 'consequently', 'rewarding', 'perspective'],
+    subSkill: 'Part 2 Long Turn Structure',
+    modelBand85:
+      'Last autumn, I had planned a weekend hiking trip along a coastal ridge with two close friends. However, heavy coastal storms rolled in the night before, forcing park rangers to close all mountain trails. Rather than cancelling the weekend altogether, we pivoted quickly and booked a train to a small inland town famous for its ceramic workshops. At first I was slightly disappointed, yet taking a hands-on pottery class turned out to be wonderfully absorbing. Not only did we learn an entirely new craft from a local artisan, but we also had relaxed conversations over dinner that we would never have managed on an exhausting trail. Looking back, it reminded me that staying adaptable often leads to far richer memories.',
+    followUpQuestion: 'Do you think careful planning or flexibility matters more in modern careers?',
+  },
+  {
+    id: 'sp-p3-1',
+    part: 'Part 3',
+    topic: 'AI & Future of Education',
+    question: 'How might digital tools and automated tutoring reshape the role of human teachers over the next twenty years?',
+    prepSeconds: 15,
+    speakSeconds: 75,
+    targetKeywords: ['personalized', 'mentorship', 'critical thinking', 'whereas', 'plausible', 'inequality'],
+    subSkill: 'Part 3 Abstract Discussion',
+    modelBand85:
+      'It is fairly plausible that adaptive software will take over much of the repetitive drill work—such as instant grammar diagnostics and tailored vocabulary pacing—freeing teachers from hours of routine grading. However, I doubt human educators will ever become obsolete. Whereas algorithms excel at pattern recognition, genuine mentorship requires empathy, cultural nuance, and the ability to spark curiosity in an unmotivated student. Consequently, the most effective classrooms will likely blend self-paced digital feedback with rich seminar discussions led by skilled teachers.',
+    followUpQuestion: 'What risks could emerge if lower-income schools lack equal access to educational technology?',
+  },
+  {
+    id: 'sp-p3-2',
+    part: 'Part 3',
+    topic: 'Work-Life Balance & Cities',
+    question: 'Why do so many young professionals still gravitate toward expensive megacities despite the rise of remote work?',
+    prepSeconds: 15,
+    speakSeconds: 75,
+    targetKeywords: ['opportunities', 'networking', 'cultural', 'trade-off', 'nevertheless', 'infrastructure'],
+    subSkill: 'Part 3 Abstract Discussion',
+    modelBand85:
+      'Even though remote work has loosened geographic ties, megacities still offer an unmatched density of career networks, spontaneous mentorship, and cultural vibrancy. For early-career graduates in particular, being physically close to industry peers accelerates learning in ways video calls rarely replicate. Nevertheless, there is a clear trade-off: skyrocketing housing costs are gradually pushing mid-career families toward well-connected secondary cities that offer better affordability without sacrificing high-speed infrastructure.',
+    followUpQuestion: 'How could national governments make smaller regional cities more attractive to skilled graduates?',
+  },
+];
