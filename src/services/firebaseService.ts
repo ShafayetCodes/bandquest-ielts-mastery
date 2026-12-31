@@ -1,10 +1,11 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
   onAuthStateChanged,
+  type Auth,
   type User,
 } from 'firebase/auth';
 import {
@@ -14,10 +15,46 @@ import {
   getDocFromServer,
   setDoc,
   serverTimestamp,
+  type Firestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 import type { UserProgress, SkillBands } from '../types/ielts';
 import { computeProjectedBands, getTodayIsoDate } from '../utils/ieltsScoring';
+
+interface FirebaseAppletConfig {
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  appId?: string;
+  firestoreDatabaseId?: string;
+}
+
+function resolveFirebaseConfig(): FirebaseAppletConfig | null {
+  const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+  const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
+  if (envApiKey && envProjectId) {
+    return {
+      apiKey: envApiKey,
+      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+      projectId: envProjectId,
+      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: import.meta.env.VITE_FIREBASE_APP_ID,
+      firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID || '(default)',
+    };
+  }
+
+  const localModules = import.meta.glob<{ default: FirebaseAppletConfig }>(
+    '../../firebase-applet-config.json',
+    { eager: true }
+  );
+  const localConfig = Object.values(localModules)[0]?.default;
+  if (localConfig?.apiKey && localConfig?.projectId) {
+    return localConfig;
+  }
+  return null;
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -45,9 +82,13 @@ export interface FirestoreErrorInfo {
   };
 }
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+const resolvedConfig = resolveFirebaseConfig();
+const app: FirebaseApp | null = resolvedConfig ? initializeApp(resolvedConfig) : null;
+export const isCloudSyncConfigured = Boolean(app);
+export const db: Firestore | null = app
+  ? getFirestore(app, resolvedConfig?.firestoreDatabaseId || '(default)')
+  : null;
+export const auth: Auth | null = app ? getAuth(app) : null;
 
 export function handleFirestoreError(
   error: unknown,
@@ -57,13 +98,13 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
+      userId: auth?.currentUser?.uid,
+      email: auth?.currentUser?.email,
+      emailVerified: auth?.currentUser?.emailVerified,
+      isAnonymous: auth?.currentUser?.isAnonymous,
+      tenantId: auth?.currentUser?.tenantId,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        auth?.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],
@@ -77,6 +118,7 @@ export function handleFirestoreError(
 
 // Startup connectivity check (read-only, zero writes)
 async function testConnection() {
+  if (!db) return;
   if (typeof navigator !== 'undefined' && !navigator.onLine) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -89,16 +131,24 @@ async function testConnection() {
 void testConnection();
 
 export function subscribeToAuth(callback: (user: User | null) => void): () => void {
+  if (!auth) {
+    callback(null);
+    return () => {};
+  }
   return onAuthStateChanged(auth, callback);
 }
 
 export async function signInWithGoogle(): Promise<User> {
+  if (!auth) {
+    throw new Error('Optional cloud backup is not configured on this deployment. Use local JSON export/import instead.');
+  }
   const provider = new GoogleAuthProvider();
   const result = await signInWithPopup(auth, provider);
   return result.user;
 }
 
 export async function signOutUser(): Promise<void> {
+  if (!auth) return;
   await signOut(auth);
 }
 
@@ -119,6 +169,9 @@ export interface CompactCloudBackup {
  * for the authenticated, email-verified user. Never called automatically for guests.
  */
 export async function backupCompactProgressToCloud(progress: UserProgress): Promise<void> {
+  if (!auth || !db) {
+    throw new Error('Optional cloud backup is not configured on this deployment. Use local JSON export/import instead.');
+  }
   const user = auth.currentUser;
   if (!user) {
     throw new Error('Sign in with Google first to save an optional cloud snapshot.');
@@ -170,6 +223,9 @@ export async function backupCompactProgressToCloud(progress: UserProgress): Prom
 }
 
 export async function restoreCompactProgressFromCloud(): Promise<CompactCloudBackup | null> {
+  if (!auth || !db) {
+    throw new Error('Optional cloud backup is not configured on this deployment. Use local JSON export/import instead.');
+  }
   const user = auth.currentUser;
   if (!user) {
     throw new Error('Sign in with Google first to restore your cloud snapshot.');

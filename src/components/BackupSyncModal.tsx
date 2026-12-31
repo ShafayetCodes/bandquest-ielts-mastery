@@ -17,6 +17,7 @@ import {
 } from '../services/localStorageService';
 import {
   backupCompactProgressToCloud,
+  isCloudSyncConfigured,
   restoreCompactProgressFromCloud,
   signInWithGoogle,
   signOutUser,
@@ -213,7 +214,11 @@ export function BackupSyncModal({
               Sign in with Google only if you want to save a single tiny (&lt; 2 KB) summary of your streak and Band score across devices. Nothing syncs automatically.
             </p>
 
-            {!user ? (
+            {!isCloudSyncConfigured ? (
+              <p className="text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                Running in pure offline-only mode (no cloud keys configured on this host). Use Export / Import JSON above to move progress between devices.
+              </p>
+            ) : !user ? (
               <button
                 type="button"
                 disabled={busy}
