@@ -7,3 +7,14 @@ coverage/
 .env*
 !.env.example
 firebase-applet-config.json
+
+# Local builds and signing material
+android/
+dev-dist/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+signing-key-info.txt
+*.pem

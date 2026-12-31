@@ -192,6 +192,7 @@ export interface UserProgress {
 
 export interface ProjectedScoreReport {
   bands: SkillBands;
+  measuredSkills: IeltsSkill[];
   targetBand: number;
   gapToTarget: number;
   confidencePercent: number;

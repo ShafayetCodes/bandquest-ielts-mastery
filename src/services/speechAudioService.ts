@@ -1,11 +1,18 @@
-// 100% offline browser Web Speech API controller for IELTS Listening audio & Examiner voice
+import { Capacitor } from '@capacitor/core';
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+
+let playback = 0;
+const useNativeSpeech = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('TextToSpeech');
 
 export function isSpeechSynthesisAvailable(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
 export function stopSpeakingAudio(): void {
-  if (isSpeechSynthesisAvailable()) {
+  playback++;
+  if (useNativeSpeech) {
+    void TextToSpeech.stop().catch(() => {});
+  } else if (isSpeechSynthesisAvailable()) {
     window.speechSynthesis.cancel();
   }
 }
@@ -19,6 +26,18 @@ export function playSpokenScript(
     onError?: () => void;
   } = {}
 ): void {
+  const token = ++playback;
+  if (useNativeSpeech) {
+    options.onStart?.();
+    void TextToSpeech.speak({ text, lang: 'en-GB', rate: options.rate ?? 0.96 })
+      .then(() => {
+        if (token === playback) options.onEnd?.();
+      })
+      .catch(() => {
+        if (token === playback) options.onError?.();
+      });
+    return;
+  }
   if (!isSpeechSynthesisAvailable()) {
     options.onError?.();
     return;
@@ -39,9 +58,17 @@ export function playSpokenScript(
     utterance.voice = preferredVoice;
   }
 
-  utterance.onstart = () => options.onStart?.();
-  utterance.onend = () => options.onEnd?.();
-  utterance.onerror = () => options.onEnd?.();
+  utterance.onstart = () => {
+    if (token === playback) options.onStart?.();
+  };
+  utterance.onend = () => {
+    if (token === playback) options.onEnd?.();
+  };
+  utterance.onerror = (e) => {
+    if (token !== playback) return;
+    if (e.error === 'canceled' || e.error === 'interrupted') options.onEnd?.();
+    else options.onError?.();
+  };
 
   window.speechSynthesis.speak(utterance);
 }

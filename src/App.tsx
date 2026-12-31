@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import type { User } from 'firebase/auth';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopNavBar } from './components/TopNavBar';
-import { CompanionRail } from './components/CompanionRail';
+import { CompanionRail, DailyGoal } from './components/CompanionRail';
 import { LearningPathView } from './components/LearningPathView';
 import { LessonPlayerModal } from './components/LessonPlayerModal';
 import { MockTestsView } from './components/MockTestsView';
@@ -23,20 +23,11 @@ import {
   computeProjectedBands,
   getTodayIsoDate,
   updateDailyStreak,
+  refreshStudyDay,
 } from './utils/ieltsScoring';
-import {
-  getNewlyUnlockedBadges,
-  type AchievementBadge,
-} from './utils/achievements';
-import {
-  createStarterProgress,
-  loadLocalProgress,
-  saveLocalProgress,
-} from './services/localStorageService';
-import {
-  subscribeToAuth,
-  type CompactCloudBackup,
-} from './services/firebaseService';
+import { getNewlyUnlockedBadges, type AchievementBadge } from './utils/achievements';
+import { createStarterProgress, loadLocalProgress, saveLocalProgress } from './services/localStorageService';
+import { subscribeToAuth, type CompactCloudBackup } from './services/firebaseService';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('learn');
@@ -46,6 +37,30 @@ export default function App() {
   const [backupOpen, setBackupOpen] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [badgeToast, setBadgeToast] = useState<AchievementBadge | null>(null);
+
+  const [showBadges, setShowBadges] = useState(false);
+
+  const navigate = (tab: NavTab, badges = false) => {
+    setActiveTab(tab);
+    setShowBadges(badges);
+    if (!badges) window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  useEffect(() => {
+    if (!showBadges) return;
+    document.getElementById('achievements-heading')?.scrollIntoView({ block: 'start' });
+    setShowBadges(false);
+  }, [showBadges]);
+
+  useEffect(() => {
+    const refresh = () => setProgress((prev) => refreshStudyDay(prev));
+    window.addEventListener('focus', refresh);
+    const interval = window.setInterval(refresh, 60_000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   const applyProgressWithAchievements = (updater: (prev: UserProgress) => UserProgress) => {
     setProgress((prev) => {
@@ -140,8 +155,6 @@ export default function App() {
         },
       };
     });
-
-    setActiveLessonId(null);
   };
 
   const handleRecordMockAttempt = (
@@ -228,94 +241,114 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-20 md:pb-12">
-        <TopNavBar
-          activeTab={activeTab}
-          onSelectTab={(tab) => setActiveTab(tab)}
-          onOpenBackup={() => setBackupOpen(true)}
-          signedInName={authUser?.displayName?.split(' ')[0] ?? null}
-        />
+      <div className="min-h-screen text-slate-900">
+        <div inert={!!activeLesson || backupOpen}>
+          <TopNavBar
+            activeTab={activeTab}
+            onSelectTab={navigate}
+            streak={progress.streakDays}
+            hearts={progress.hearts}
+            onOpenBackup={() => setBackupOpen(true)}
+            signedInName={authUser?.displayName?.split(' ')[0] ?? null}
+          />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-          {badgeToast && (
-            <div
-              role="status"
-              className="mb-6 bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-emerald-800">
-                  Achievement Unlocked · +{badgeToast.xpBonus} Bonus XP
+          <div className="shell app-body">
+            {(progress.mockAttempts.some((m) => m.id === 'seed-mock-1') ||
+              progress.speakingSessions.some((m) => m.id === 'seed-sp-1')) &&
+              activeTab === 'analytics' && (
+                <p className="mb-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-950">
+                  This device still includes sample results from an earlier version. You can export a backup
+                  and start fresh in{' '}
+                  <button className="underline font-bold" onClick={() => setBackupOpen(true)}>
+                    Save &amp; sync
+                  </button>
+                  .
                 </p>
-                <p className="text-sm font-bold text-slate-900">
-                  {badgeToast.title} — <span className="font-normal text-slate-700">{badgeToast.description}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBadgeToast(null)}
-                className="text-xs font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
+              )}
+            {badgeToast && (
+              <div
+                role="status"
+                className="mb-6 bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
               >
-                Dismiss
-              </button>
-            </div>
-          )}
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-800">
+                    Achievement Unlocked · +{badgeToast.xpBonus} Bonus XP
+                  </p>
+                  <p className="text-sm font-bold text-slate-900">
+                    {badgeToast.title} —{' '}
+                    <span className="font-normal text-slate-700">{badgeToast.description}</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBadgeToast(null)}
+                  className="text-xs font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-            <main className="lg:col-span-8 min-w-0">
-              {activeTab === 'learn' && (
-                <LearningPathView
-                  progress={progress}
-                  onStartLesson={(id) => setActiveLessonId(id)}
-                />
-              )}
+            {activeTab === 'learn' && (
+              <div className="phone-goal">
+                <DailyGoal progress={progress} />
+              </div>
+            )}
+            <div className="app-grid">
+              <main key={activeTab} className="screen">
+                {activeTab === 'learn' && (
+                  <LearningPathView progress={progress} onStartLesson={(id) => setActiveLessonId(id)} />
+                )}
 
-              {activeTab === 'mocks' && (
-                <MockTestsView
-                  mockAttempts={progress.mockAttempts}
-                  onRecordMockAttempt={handleRecordMockAttempt}
-                />
-              )}
+                {activeTab === 'mocks' && (
+                  <MockTestsView
+                    mockAttempts={progress.mockAttempts}
+                    onRecordMockAttempt={handleRecordMockAttempt}
+                  />
+                )}
 
-              {activeTab === 'speaking' && (
-                <SpeakingStudioView
-                  sessions={progress.speakingSessions}
-                  initialPromptId={selectedSpeakingPromptId}
-                  onSaveSession={handleSaveSpeakingSession}
-                />
-              )}
+                {activeTab === 'speaking' && (
+                  <SpeakingStudioView
+                    sessions={progress.speakingSessions}
+                    initialPromptId={selectedSpeakingPromptId}
+                    onSaveSession={handleSaveSpeakingSession}
+                  />
+                )}
 
-              {activeTab === 'analytics' && (
-                <AnalyticsView
+                {activeTab === 'analytics' && (
+                  <AnalyticsView
+                    progress={progress}
+                    projected={projected}
+                    diagnosis={diagnosis}
+                    onChangeTargetBand={handleChangeTargetBand}
+                    onLaunchLesson={(id) => setActiveLessonId(id)}
+                    onLaunchSpeaking={(promptId) => {
+                      setSelectedSpeakingPromptId(promptId ?? null);
+                      navigate('speaking');
+                    }}
+                  />
+                )}
+              </main>
+
+              <div className="min-w-0">
+                <CompanionRail
+                  activeTab={activeTab}
                   progress={progress}
                   projected={projected}
                   diagnosis={diagnosis}
                   onChangeTargetBand={handleChangeTargetBand}
                   onLaunchLesson={(id) => setActiveLessonId(id)}
-                  onLaunchSpeaking={(promptId) => {
-                    setSelectedSpeakingPromptId(promptId ?? null);
-                    setActiveTab('speaking');
-                  }}
+                  onRefillHearts={handleRefillHearts}
+                  onOpenAnalytics={(badges) => navigate('analytics', badges)}
                 />
-              )}
-            </main>
-
-            <div className="lg:col-span-4 lg:sticky lg:top-20">
-              <CompanionRail
-                activeTab={activeTab}
-                progress={progress}
-                projected={projected}
-                diagnosis={diagnosis}
-                onChangeTargetBand={handleChangeTargetBand}
-                onLaunchLesson={(id) => setActiveLessonId(id)}
-                onRefillHearts={handleRefillHearts}
-                onOpenAnalytics={() => setActiveTab('analytics')}
-              />
+              </div>
             </div>
           </div>
         </div>
 
         {activeLesson && (
           <LessonPlayerModal
+            key={activeLesson.id}
             lesson={activeLesson}
             hearts={progress.hearts}
             onLoseHeart={handleLoseHeart}
@@ -330,7 +363,7 @@ export default function App() {
             user={authUser}
             onImportProgress={(next) => setProgress(next)}
             onApplyCloudBackup={handleApplyCloudBackup}
-            onResetDemoProgress={() => setProgress(createStarterProgress())}
+            onResetProgress={() => setProgress(createStarterProgress())}
             onClose={() => setBackupOpen(false)}
           />
         )}

@@ -72,7 +72,7 @@ export function evaluateAchievements(progress: UserProgress): AchievementBadge[]
   const uniqueSkillsCovered = new Set<IeltsSkill>(completedList.map((l) => l.skill)).size;
   const projected = computeProjectedBands(progress);
   const bestMockBand = progress.mockAttempts.reduce((max, m) => Math.max(max, m.overallBand), 0);
-  const peakBand = Math.max(projected.bands.overall, bestMockBand);
+  const peakBand = Math.max(projected.measuredSkills.length === 4 ? projected.bands.overall : 0, bestMockBand);
 
   const raw: Omit<AchievementBadge, 'unlocked' | 'progressPercent'>[] = [
     {

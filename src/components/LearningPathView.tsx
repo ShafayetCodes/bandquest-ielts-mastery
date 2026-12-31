@@ -1,310 +1,181 @@
 import { useState } from 'react';
 import {
-  Check,
-  Headphones,
+  ArrowRight,
   BookOpen,
-  PenTool,
+  Check,
+  ChevronRight,
+  Clock3,
+  Headphones,
+  LayoutGrid,
   Mic,
+  PenLine,
   Play,
   RotateCcw,
+  Sparkle,
+  Zap,
 } from 'lucide-react';
 import { IELTS_UNITS, ALL_LESSONS } from '../data/ieltsCurriculum';
 import type { IeltsSkill, UserProgress } from '../types/ielts';
+import { nextLessonIn, shortTitle } from '../utils/lessonPath';
+import './LearningPathView.css';
 
 interface LearningPathViewProps {
   progress: UserProgress;
   onStartLesson: (lessonId: string) => void;
 }
 
-const SKILL_FILTERS: { id: 'all' | IeltsSkill; label: string }[] = [
-  { id: 'all', label: 'All Skills' },
-  { id: 'listening', label: 'Listening' },
-  { id: 'reading', label: 'Reading' },
-  { id: 'writing', label: 'Writing' },
-  { id: 'speaking', label: 'Speaking' },
-];
-
-const SKILL_ICON_MAP: Record<IeltsSkill, typeof Headphones> = {
-  listening: Headphones,
-  reading: BookOpen,
-  writing: PenTool,
-  speaking: Mic,
+export const skills = {
+  listening: { label: 'Listening', icon: Headphones },
+  reading: { label: 'Reading', icon: BookOpen },
+  writing: { label: 'Writing', icon: PenLine },
+  speaking: { label: 'Speaking', icon: Mic },
 };
 
-const SKILL_NODE_STYLES: Record<
-  IeltsSkill,
-  { activeBg: string; activeBorder: string; ring: string; unitBg: string }
-> = {
-  listening: {
-    activeBg: 'bg-sky-600 hover:bg-sky-500',
-    activeBorder: 'border-sky-800',
-    ring: 'ring-sky-200',
-    unitBg: 'bg-sky-50/70 border-sky-200/80',
-  },
-  reading: {
-    activeBg: 'bg-emerald-600 hover:bg-emerald-500',
-    activeBorder: 'border-emerald-800',
-    ring: 'ring-emerald-200',
-    unitBg: 'bg-emerald-50/70 border-emerald-200/80',
-  },
-  writing: {
-    activeBg: 'bg-indigo-600 hover:bg-indigo-500',
-    activeBorder: 'border-indigo-800',
-    ring: 'ring-indigo-200',
-    unitBg: 'bg-indigo-50/70 border-indigo-200/80',
-  },
-  speaking: {
-    activeBg: 'bg-orange-500 hover:bg-orange-400',
-    activeBorder: 'border-orange-700',
-    ring: 'ring-orange-200',
-    unitBg: 'bg-orange-50/70 border-orange-200/80',
-  },
-};
+function ScholarScene() {
+  return (
+    <div className="scene" aria-hidden="true">
+      <div className="sun" />
+      <div className="cloud bank" />
+      <div className="cloud wisp" />
+      <div className="hill distant" />
+      <div className="hill near" />
+      <Sparkle className="glint first" />
+      <Sparkle className="glint second" />
+      <Sparkle className="glint third" />
+      <img fetchPriority="high" width="620" height="620" src="/scholar.webp" alt="" />
+    </div>
+  );
+}
 
-export function LearningPathView({
-  progress,
-  onStartLesson,
-}: LearningPathViewProps) {
-  const [skillFilter, setSkillFilter] = useState<'all' | IeltsSkill>('all');
-  const [mascotFailed, setMascotFailed] = useState(false);
-  const [bannerFailed, setBannerFailed] = useState(false);
-
-  const completedCount = Object.keys(progress.completedLessons).length;
-  const totalLessons = ALL_LESSONS.length;
-  const nextLesson =
-    ALL_LESSONS.find((lesson) => !progress.completedLessons[lesson.id]) ?? ALL_LESSONS[0];
-
-  const visibleUnits =
-    skillFilter === 'all'
-      ? IELTS_UNITS
-      : IELTS_UNITS.filter((u) => u.skill === skillFilter);
+export function LearningPathView({ progress, onStartLesson }: LearningPathViewProps) {
+  const [filter, setFilter] = useState<'all' | IeltsSkill>('all');
+  const units = IELTS_UNITS.filter((u) => filter === 'all' || u.skill === filter);
+  const lessons = filter === 'all' ? ALL_LESSONS : units.flatMap((u) => u.lessons);
+  const records = progress.completedLessons;
+  const count = lessons.filter((l) => records[l.id]).length;
+  const next = nextLessonIn(lessons, records);
+  const SkillIcon = skills[next.skill].icon;
+  const review = !!records[next.id];
+  const prefix = next.title.match(/^(Part|Section|Task) \d+(?=:)/)?.[0];
 
   return (
-    <div className="space-y-8">
-      {/* Focal Hero Banner */}
-      <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-5">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-[#F8FAFC] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-                  {!mascotFailed ? (
-                    <img
-                      src="/src/assets/images/mascot_owl_scholar_1798713421535.jpg"
-                      alt="BandQuest scholar owl mascot"
-                      referrerPolicy="no-referrer"
-                      onError={() => setMascotFailed(true)}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <BookOpen className="w-6 h-6 text-emerald-700" aria-hidden="true" />
-                  )}
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-slate-500">
-                    IELTS Academic Path · {completedCount} of {totalLessons} lessons mastered
-                  </p>
-                  <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
-                    Build Band {progress.targetBand.toFixed(1)} daily habits
-                  </h1>
-                </div>
-              </div>
-              <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-xl">
-                Bite-sized drills across Listening, Reading, Writing, and Speaking. Every lesson runs offline on your device and updates your projected Band score immediately.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onStartLesson(nextLesson.id)}
-                className="tactile-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold border-b-4 border-emerald-800 whitespace-nowrap"
-              >
-                <Play className="w-4 h-4 fill-white" aria-hidden="true" />
-                <span>Start Next: {nextLesson.title}</span>
-              </button>
-              <span className="text-xs font-medium text-slate-500 font-mono tabular-nums">
-                +{nextLesson.xpReward} XP · {nextLesson.estimatedMinutes} min
-              </span>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 relative min-h-[180px] lg:min-h-full bg-emerald-50">
-            {!bannerFailed ? (
-              <img
-                src="/src/assets/images/unit_banner_academic_1798713422700.jpg"
-                alt="Illustration of headphones, academic textbooks, and study desk"
-                referrerPolicy="no-referrer"
-                onError={() => setBannerFailed(true)}
-                className="w-full h-full object-cover lg:h-full"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center p-6 bg-gradient-to-br from-emerald-100 to-sky-100">
-                <Headphones className="w-12 h-12 text-emerald-700" aria-hidden="true" />
-              </div>
-            )}
+    <div className="learn">
+      <section className="next-up" aria-label="Recommended lesson">
+        <ScholarScene />
+        <div className="hero-info" aria-live="polite">
+          <p className="hero-label">
+            <SkillIcon size={16} strokeWidth={2.7} aria-hidden="true" />
+            {skills[next.skill].label} · {prefix || `Lesson ${next.order}`}
+          </p>
+          <h1>{shortTitle(next.title)}</h1>
+          <p className="hero-tip">{next.subtitle}</p>
+          <div className="lesson-facts">
+            <span>
+              <Clock3 size={15} aria-hidden="true" /> {next.estimatedMinutes} min
+            </span>
+            <span>
+              <Zap size={16} stroke="#c07400" fill="#ffbf20" aria-hidden="true" /> Up to {next.xpReward} XP
+            </span>
           </div>
         </div>
+        <button className="primary-action" type="button" onClick={() => onStartLesson(next.id)}>
+          {review ? 'Review lesson' : count ? 'Continue learning' : 'Start lesson'}
+          <ArrowRight size={20} strokeWidth={2.7} aria-hidden="true" />
+        </button>
       </section>
 
-      {/* Interactive Skill Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-slate-900">Your Learning Path</h2>
-        <div
-          role="tablist"
-          aria-label="Filter learning units by IELTS skill"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-xl"
-        >
-          {SKILL_FILTERS.map((f) => {
-            const active = skillFilter === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSkillFilter(f.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="path-heading">
+        <h2>Learning path</h2>
+        <span aria-live="polite">
+          {count} of {lessons.length} complete
+        </span>
       </div>
-
-      {/* Duolingo-style Winding IELTS Units */}
-      <div className="space-y-8">
-        {visibleUnits.map((unit) => {
-          const styles = SKILL_NODE_STYLES[unit.skill];
-          const UnitIcon = SKILL_ICON_MAP[unit.skill];
-          const unitDoneCount = unit.lessons.filter((l) => Boolean(progress.completedLessons[l.id])).length;
-
+      <div className="skill-switch" role="group" aria-label="Filter by skill">
+        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+          <LayoutGrid aria-hidden="true" />
+          <span>All</span>
+        </button>
+        {IELTS_UNITS.map(({ skill }) => {
+          const { label, icon: Icon } = skills[skill];
           return (
-            <section
-              key={unit.id}
-              aria-labelledby={`unit-heading-${unit.id}`}
-              className="bg-white border border-slate-200 rounded-2xl overflow-hidden"
+            <button
+              key={skill}
+              type="button"
+              data-skill={skill}
+              aria-pressed={filter === skill}
+              onClick={() => setFilter(skill)}
             >
-              {/* Unit Header Banner */}
-              <div className={`px-6 py-5 border-b ${styles.unitBg}`}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-slate-600 font-mono tabular-nums">
-                      Unit 0{unit.unitNumber} · {unitDoneCount} of {unit.lessons.length} completed
-                    </p>
-                    <h3
-                      id={`unit-heading-${unit.id}`}
-                      className="text-xl font-extrabold text-slate-900"
-                    >
-                      {unit.title}
-                    </h3>
-                    <p className="text-sm text-slate-600 max-w-2xl">{unit.description}</p>
-                  </div>
-                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                    <UnitIcon className="w-5 h-5 text-slate-800" aria-hidden="true" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Winding Path Stepping-Stone Nodes */}
-              <div className="px-6 py-7 space-y-5">
-                {unit.lessons.map((lesson, idx) => {
-                  const record = progress.completedLessons[lesson.id];
-                  const isCompleted = Boolean(record);
-                  const isNextUp = nextLesson.id === lesson.id;
-                  const offsetClass =
-                    idx % 3 === 1
-                      ? 'sm:ml-10'
-                      : idx % 3 === 2
-                        ? 'sm:ml-20'
-                        : '';
-
-                  return (
-                    <div
-                      key={lesson.id}
-                      className={`relative flex items-center gap-4 sm:gap-5 ${offsetClass}`}
-                    >
-                      {/* Tactile Duolingo Circular Node Button */}
-                      <button
-                        type="button"
-                        onClick={() => onStartLesson(lesson.id)}
-                        aria-label={`${isCompleted ? 'Review' : 'Start'} lesson: ${lesson.title}`}
-                        className={`tactile-btn w-16 h-16 rounded-full flex items-center justify-center shrink-0 border-b-4 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 ${
-                          isCompleted
-                            ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-800 text-white'
-                            : isNextUp
-                              ? `${styles.activeBg} ${styles.activeBorder} text-white ring-4 ${styles.ring}`
-                              : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
-                        }`}
-                      >
-                        {isCompleted ? (
-                          <Check className="w-7 h-7 stroke-[2.75]" aria-hidden="true" />
-                        ) : (
-                          <UnitIcon className="w-6 h-6" aria-hidden="true" />
-                        )}
-                      </button>
-
-                      {/* Clean unboxed editorial metadata + single action */}
-                      <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                            <span className="font-semibold text-slate-700">{lesson.subSkillTag}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{lesson.targetBandRange}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">{lesson.estimatedMinutes} min</span>
-                            {isCompleted && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-mono font-semibold text-emerald-700 tabular-nums">
-                                  {record.accuracy}% mastery
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          <h4 className="text-base font-bold text-slate-900 truncate">
-                            {lesson.title}
-                          </h4>
-                          <p className="text-sm text-slate-600">{lesson.subtitle}</p>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onStartLesson(lesson.id)}
-                          className={`tactile-btn self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 ${
-                            isCompleted
-                              ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-b-2 border-slate-300'
-                              : isNextUp
-                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-b-4 border-emerald-800'
-                                : 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 border-b-2'
-                          }`}
-                        >
-                          {isCompleted ? (
-                            <>
-                              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Review</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>{isNextUp ? 'Start Lesson' : 'Practice'}</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+              <Icon aria-hidden="true" /> <span>{label}</span>
+            </button>
           );
         })}
       </div>
+
+      {units.map((unit) => {
+        const done = unit.lessons.filter((l) => records[l.id]).length;
+        const Icon = skills[unit.skill].icon;
+        return (
+          <section
+            key={unit.id}
+            className="path-unit surface"
+            data-skill={unit.skill}
+            aria-labelledby={unit.id}
+          >
+            <div className="unit-heading">
+              <span className="unit-icon">
+                <Icon strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <div>
+                <p>Unit {String(unit.unitNumber).padStart(2, '0')}</p>
+                <h3 id={unit.id}>{unit.title}</h3>
+              </div>
+              <div className="unit-meter" aria-label={`${done} of ${unit.lessons.length} lessons complete`}>
+                {unit.lessons.map((l) => (
+                  <i key={l.id} className={records[l.id] ? 'filled' : ''} />
+                ))}
+              </div>
+            </div>
+            <ol className="steps">
+              {unit.lessons.map((lesson) => {
+                const record = records[lesson.id];
+                const current = lesson.id === next.id;
+                return (
+                  <li key={lesson.id}>
+                    <button
+                      type="button"
+                      onClick={() => onStartLesson(lesson.id)}
+                      className="lesson-step"
+                      aria-current={current ? 'step' : undefined}
+                      aria-label={`${record ? 'Review' : 'Start'} lesson: ${lesson.title}`}
+                    >
+                      <span className={`stone ${record ? 'done' : current ? 'ready' : ''}`}>
+                        {record ? (
+                          <Check size={23} strokeWidth={3.5} />
+                        ) : current ? (
+                          <Play fill="currentColor" size={19} />
+                        ) : (
+                          lesson.order
+                        )}
+                      </span>
+                      <span className="step-copy">
+                        <strong>{lesson.title}</strong>
+                        <span>
+                          {lesson.estimatedMinutes} min ·{' '}
+                          {record ? `Best ${record.accuracy}%` : lesson.subSkillTag}
+                        </span>
+                      </span>
+                      <span className="step-action">
+                        {current && <span>{record ? 'Review' : 'Next up'}</span>}
+                        {record ? <RotateCcw size={17} /> : <ChevronRight size={20} />}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -1,9 +1,11 @@
 {
-  "name": "react-example",
+  "name": "bandquest-ielts-mastery",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "capacitor:sync:after": "node native/sync.mjs",
+    "test": "node --import tsx --test src/utils/*.test.ts firestore.rules.test.ts",
     "dev": "tsx server.ts",
     "start": "node server.ts",
     "build": "vite build",
@@ -12,7 +14,12 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "7.0.1",
+    "@capacitor-community/text-to-speech": "6.1.0",
+    "@capacitor/core": "7.6.11",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@fontsource-variable/dm-sans": "6.0.2",
+    "@fontsource-variable/nunito": "6.0.2",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",

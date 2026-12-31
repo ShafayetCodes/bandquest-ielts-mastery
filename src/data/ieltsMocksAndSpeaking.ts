@@ -3,12 +3,12 @@ import type { IeltsMockTest, SpeakingPrompt } from '../types/ielts';
 export const IELTS_MOCK_TESTS: IeltsMockTest[] = [
   {
     id: 'mock-full-academic',
-    title: 'Full IELTS Academic Mini-Mock',
-    subtitle: 'All 4 test sections in one timed sitting: Listening, Reading, Writing, and Speaking',
+    title: 'Four-skill mini test',
+    subtitle: 'Listen, read, write and respond to a speaking prompt in one sitting.',
     mode: 'full',
     durationMinutes: 20,
     questionCount: 6,
-    difficultyLabel: 'Band 6.5–8.5 Calibration',
+    difficultyLabel: 'Band 6.5–8.5',
     questions: [
       {
         id: 'mf-l1',
@@ -101,8 +101,8 @@ export const IELTS_MOCK_TESTS: IeltsMockTest[] = [
   },
   {
     id: 'mock-reading-bio',
-    title: 'Academic Reading Timed Mock',
-    subtitle: 'Full 350-word academic passage on Cognitive Load & Deep Reading with T/F/NG and inference',
+    title: 'Reading for detail',
+    subtitle: 'Read about cognitive load and identify what the passage actually supports.',
     mode: 'reading',
     durationMinutes: 12,
     questionCount: 4,
@@ -166,8 +166,8 @@ export const IELTS_MOCK_TESTS: IeltsMockTest[] = [
   },
   {
     id: 'mock-listening-lecture',
-    title: 'Academic Listening Section Mock',
-    subtitle: '3 spoken IELTS Listening clips with distractors, map orientation, and lecture notes',
+    title: 'Listening for details',
+    subtitle: 'Follow directions, spot corrections and pick out key ideas from a lecture.',
     mode: 'listening',
     durationMinutes: 10,
     questionCount: 3,
@@ -220,8 +220,8 @@ export const IELTS_MOCK_TESTS: IeltsMockTest[] = [
   },
   {
     id: 'mock-writing-essay',
-    title: 'Writing Task 2 Timed Essay Mock',
-    subtitle: 'Official academic essay prompt with instant offline rubric + optional AI Examiner deep review',
+    title: 'Task 2 essay',
+    subtitle: 'Develop an argument and review feedback on your written response.',
     mode: 'writing',
     durationMinutes: 25,
     questionCount: 1,

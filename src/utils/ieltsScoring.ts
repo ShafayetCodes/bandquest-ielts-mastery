@@ -124,12 +124,13 @@ export function accuracyToBand(accuracyPercent: number): number {
 export function computeProjectedBands(progress: UserProgress): ProjectedScoreReport {
   const skills: IeltsSkill[] = ['listening', 'reading', 'writing', 'speaking'];
   const computed: Record<IeltsSkill, number> = {
-    listening: 5.5,
-    reading: 5.5,
-    writing: 5.5,
-    speaking: 5.5,
+    listening: 0,
+    reading: 0,
+    writing: 0,
+    speaking: 0,
   };
 
+  const measuredSkills: IeltsSkill[] = [];
   let evidencePoints = 0;
 
   for (const skill of skills) {
@@ -166,24 +167,31 @@ export function computeProjectedBands(progress: UserProgress): ProjectedScoreRep
     }
 
     if (totalWeight > 0) {
+      measuredSkills.push(skill);
       computed[skill] = roundIeltsBand(weightedSum / totalWeight);
     }
   }
 
-  const overall = calculateOverallBand(computed);
+  // A zero is a missing measurement in the numeric cloud backup format.
+  // A partial result is never an overall IELTS estimate.
+  const isComplete = measuredSkills.length === skills.length;
+  const overall = isComplete ? calculateOverallBand(computed) : 0;
   const gapToTarget = Number(Math.max(0, progress.targetBand - overall).toFixed(1));
-  const confidencePercent = Math.min(96, Math.round(35 + evidencePoints * 6.5));
+  const confidencePercent = isComplete ? Math.min(96, Math.round(35 + evidencePoints * 6.5)) : 0;
 
-  let readinessLabel = 'Building Foundations';
-  if (overall >= progress.targetBand) {
-    readinessLabel = 'Target Band Reached';
+  let readinessLabel = 'Building skills';
+  if (!isComplete) {
+    readinessLabel = 'Practise all four skills';
+  } else if (overall >= progress.targetBand) {
+    readinessLabel = 'At your target';
   } else if (gapToTarget <= 0.5) {
-    readinessLabel = 'Nearly Exam-Ready';
+    readinessLabel = 'Close to your target';
   } else if (gapToTarget <= 1.0) {
-    readinessLabel = 'Strong Momentum';
+    readinessLabel = 'Within one band';
   }
 
   return {
+    measuredSkills,
     bands: {
       ...computed,
       overall,
@@ -261,8 +269,8 @@ export function analyzeStrengthsAndWeaknesses(progress: UserProgress): SkillDiag
     (a, b) => b.estimatedBand - a.estimatedBand || b.accuracyPercent - a.accuracyPercent
   );
 
-  const weaknesses = sortedAsc.slice(0, 3);
-  const strengths = sortedDesc.filter((item) => !weaknesses.slice(0, 2).some((w) => w.subSkill === item.subSkill)).slice(0, 3);
+  const weaknesses = sortedAsc.filter((item) => item.estimatedBand < progress.targetBand).slice(0, 3);
+  const strengths = sortedDesc.filter((item) => item.estimatedBand >= progress.targetBand).slice(0, 3);
 
   const topWeakness = weaknesses[0];
   const priorityAction = topWeakness
@@ -300,6 +308,15 @@ export function getTodayIsoDate(date = new Date()): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/** Re-evaluate calendar state when the app is reopened or the local date rolls over. */
+export function refreshStudyDay(progress: UserProgress, today = getTodayIsoDate()): UserProgress {
+  if (!progress.lastStudyDate || progress.lastStudyDate === today) return progress;
+  const gap = diffCalendarDays(progress.lastStudyDate, today);
+  const expired = gap > (progress.streakFreezes > 0 ? 2 : 1);
+  if (!progress.todayXp && (!expired || !progress.streakDays)) return progress;
+  return { ...progress, todayXp: 0, streakDays: expired ? 0 : progress.streakDays };
 }
 
 export function updateDailyStreak(

@@ -2,8 +2,11 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'design/**']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-apk:
@@ -27,6 +30,11 @@ jobs:
 
       - name: Install web dependencies
         run: npm install --legacy-peer-deps
+
+      - name: Check types and run practice tests
+        run: |
+          npm run lint
+          npm test
 
       - name: Build production web bundle
         run: npm run build
@@ -62,6 +70,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Verify debug APK
+        run: |
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          unzip -tq "$APK" assets/public/index.html assets/public/scholar.webp
+          sha256sum "$APK"
 
       - name: Prepare downloadable APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk BandQuest-IELTS-Android.apk

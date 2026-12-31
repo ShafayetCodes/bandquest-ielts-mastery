@@ -28,7 +28,7 @@ export const IELTS_UNITS: IeltsUnit[] = [
             audioSpeaker: 'Housing Coordinator (British Academic)',
             audioScript:
               'Good morning, Northbridge University Accommodation Office. Yes, for the autumn semester we have a studio in Maple Hall. Originally the weekly rent was 185 pounds, though because utility bills are now bundled in, the updated rate is 210 pounds per week. Oh, and please note the deposit deadline moved from the 12th to the 19th of August.',
-            prompt: 'What is the UPDATED weekly rent for the Maple Hall studio?',
+            prompt: 'What is the updated weekly rent for the Maple Hall studio?',
             options: ['£185 per week', '£210 per week', '£195 per week', '£225 per week'],
             correctAnswer: '£210 per week',
             explanation:
@@ -42,7 +42,7 @@ export const IELTS_UNITS: IeltsUnit[] = [
             audioSpeaker: 'Housing Coordinator',
             audioScript:
               'To register your bicycle for the covered shed behind Oak Wing, email security with code B R 4 9 K. Sorry—let me double-check the new term sheet. Last year it was B R 4 9 K; this semester it is B R 7 4 M.',
-            prompt: 'Which bicycle registration code applies for THIS semester?',
+            prompt: 'Which bicycle registration code applies this semester?',
             options: ['BR49K', 'BR74M', 'BR47M', 'BK74M'],
             correctAnswer: 'BR74M',
             explanation:

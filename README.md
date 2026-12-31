@@ -1,126 +1,73 @@
-# BandQuest — IELTS Mastery
+<img align="right" src="public/scholar.webp" width="142" alt="BandQuest scholar owl wearing headphones">
 
-An offline-first, Duolingo-style IELTS Academic preparation web application covering all four IELTS test modules (**Listening, Reading, Writing, and Speaking**), timed mock exams, interactive speaking practice, projected Band score analytics, and gamified daily habits.
+# BandQuest
 
----
+An offline-first IELTS Academic practice app for Android and the web. Built by [Shafayet Rahman](https://github.com/ShafayetCodes).
 
-## Features
+Pick a skill, finish a short lesson and retry just the questions you missed. A timed test lets you put those skills together.
 
-- **Structured 4-Skill Learning Path**
-  - 4 progressive IELTS units (12 bite-sized lessons) covering Listening distractors & signposting, Academic Reading True/False/Not Given & paragraph headings, Writing Task 1 overviews & Task 2 thesis drills, and Speaking Parts 1–3.
-  - 6 interactive exercise formats: Listening audio MCQ, True/False/Not Given, Multiple Choice, Word-Bank Sentence Builder, Matching Pairs, and Writing Micro-Drills with instant rubric feedback.
-- **Timed Mock Exams**
-  - Full-length and section-focused timed mock simulations across Listening, Reading, Writing, and Speaking with countdown timers, question navigation, and official IELTS 0.5-band scoring.
-- **Interactive Speaking Studio**
-  - Realistic IELTS Part 1, Part 2 (60-second prep timer + cue-card scratchpad), and Part 3 prompts.
-  - Spoken Examiner playback via the browser's Speech Synthesis API, live microphone dictation via Web Speech Recognition (with direct text fallback), instant offline scoring across Fluency & Coherence, Lexical Resource, Grammatical Range, and Pronunciation/Delivery, plus Band 8.5 model answers.
-- **Projected Band Score & Diagnostic Analytics**
-  - Weighted projected overall Band score (official IELTS 0.5 rounding) compared against a customizable target Band (6.5–8.5).
-  - 4-skill balance radar chart, recent Band trajectory, verified strengths, priority weaknesses ranked by sub-skill accuracy, and direct one-click drill links to fix weak spots.
-- **Gamified Daily Streaks, XP Ranks & Achievement Badges**
-  - Daily XP quests, consecutive-day streak tracker with automatic Streak Freeze protection, Scholar Rank progression levels, and 8 unlockable IELTS achievement badges with live unlock notifications.
+<p align="center">
+  <img src="docs/learning-path.png" width="30%" alt="Choose a skill or start the next lesson">
+  <img src="docs/answer-feedback.png" width="30%" alt="Read the explanation after checking an answer">
+  <img src="docs/lesson-complete.png" width="30%" alt="See the result and retry a missed question">
+</p>
 
----
+## What you can practise
 
-## Offline-First & Zero-Storage-Cost Architecture
+| Skill | Practice |
+| --- | --- |
+| Listening | Follow directions, notice corrections and identify details. Adjust playback speed or open the transcript. |
+| Reading | Match headings, recognise paraphrases and distinguish false statements from missing information. |
+| Writing | Describe trends, assemble sentences and develop an argument with a short paragraph. |
+| Speaking | Rehearse Parts 1–3 with timed prompts, notes and an editable transcript. |
 
-BandQuest is engineered so public visitors can study completely offline without incurring server or database storage bills:
+The curriculum includes 12 lessons, 26 questions and four timed practice tests. Learners can set a target band, track daily XP and earn badges. A focused retry preserves the original result and awards no extra XP.
 
-- **100% Local Persistence by Default:** All lesson mastery, streaks, XP, badges, mock exam history, and speaking logs are stored in the browser's `localStorage`.
-- **Portable JSON Backup:** Learners can export and import a single `.json` backup file at any time to transfer progress across devices.
-- **Offline Audio & Scoring:** Listening passages, Examiner voice playback, and Speaking/Writing rubric evaluators run locally in the browser with no external requests required.
-- **Strictly Optional Online Enhancements:**
-  - *AI Examiner & Study Coach:* Opt-in server-side `/api/ielts/*` endpoints provide deeper feedback when online and when `GEMINI_API_KEY` is configured.
-  - *Manual Cloud Sync:* Optional Google sign-in syncs a single compact (`< 2 KB`) progress summary document to Firestore only when explicitly triggered by the user. Zero writes occur for guest users.
+## Design decisions
 
----
+- **Start with real progress.** New profiles are empty. An overall estimate appears only once there is evidence for all four skills. Older profiles can still include sample results. Export a backup before resetting one.
+- **Make the next step clear.** A skill filter changes both the learning path and the recommended lesson. Finishing a skill brings back the lesson with the lowest best score.
+- **Keep practice available offline.** The Android app bundles the interface, curriculum and fonts. The web app caches resources after its first successful load. Speech playback and dictation depend on available device services and language packs. Text alternatives remain available.
+- **Keep scores in context.** BandQuest is an independent practice tool. Estimates are based on short exercises and text analysis. They cannot certify exam readiness or assess pronunciation from audio.
 
-## Tech Stack
+## Run locally
 
-- **Frontend:** React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Vite 8
-- **Backend (Optional AI Proxy):** Express, Node.js, `@google/genai`
-- **Optional Cloud Backup:** Firebase Authentication & Cloud Firestore (hardened via `firestore.rules`)
-- **Testing:** Node built-in test runner (`node:test`) with `tsx`
+Use Node.js 22.13 or newer in the 22.x series and npm. The Android workflow uses the same dependency resolution settings.
 
----
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 20+
-- npm
-
-### 1. Install Dependencies
-
-```bash
-npm install
-```
-
-### 2. Configure Environment Variables (Optional)
-
-Copy `.env.example` to `.env` if you want to enable optional online AI coaching routes:
-
-```bash
-cp .env.example .env
-```
-
-```env
-GEMINI_API_KEY="your_api_key_here"
-APP_URL="http://localhost:3000"
-```
-
-> All core learning, mock exam, speaking practice, streak, XP, and analytics features work without setting an API key.
-
-### 3. Run Locally
-
-```bash
+```sh
+npm install --legacy-peer-deps
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+Open [localhost:3000](http://localhost:3000). Lessons, tests, local feedback and JSON backups work without credentials.
 
-### 4. Type-Check, Test & Build
+## Check the build
 
-```bash
-# Type-check with TypeScript
+```sh
 npm run lint
-
-# Run unit tests (IELTS band rounding, streaks, achievements, Firestore rules)
-npx tsx --test src/utils/ieltsScoring.test.ts src/utils/achievements.test.ts firestore.rules.test.ts
-
-# Build production bundle
+npm test
 npm run build
-
-# Start production server
-npm start
+npm run preview
 ```
 
----
+The test suite covers scoring, streaks, achievements, backup round trips, first-run state, skill selection, answer keys and Firestore rule checks. Production web assets are written to `dist/`.
 
-## Project Structure
+## Android
 
-```text
-├── server.ts                         # Express + Vite server & optional stateless AI endpoints
-├── firestore.rules                   # Strict per-user Firestore security rules
-├── firebase-blueprint.json           # Firestore schema definition
-├── src/
-│   ├── App.tsx                       # Root layout, navigation, state & badge unlock toasts
-│   ├── components/                   # LearningPath, LessonPlayer, MockTests, SpeakingStudio, Analytics, CompanionRail, BackupSyncModal
-│   ├── data/                         # Offline IELTS curriculum, mock exams & speaking prompts
-│   ├── services/                     # localStorageService, speechAudioService, optional firebaseService
-│   ├── types/                        # Shared TypeScript IELTS domain models
-│   └── utils/                        # Pure IELTS scoring, streak engine & XP/achievement logic (+ unit tests)
-```
+The [Android build workflow](.github/workflows/build-android-apk.yml) uses Capacitor 7 and Java 21. In GitHub Actions, select **Build Android APK**, choose **Run workflow** and select the branch to test. Download **BandQuest-IELTS-Android-APK** from the completed run and extract the ZIP.
 
----
+The [native sync hook](native/sync.mjs) registers a small [Android backup plugin](native/BackupPlugin.java) and applies the launch theme. Android's system file picker lets learners save a JSON backup to a folder they choose without granting broad storage access.
 
-## Security Notes
+The debug APK uses the application ID `com.bandquest.ielts`. A separately installed web app has its own storage. To transfer progress, open **Save & sync**, export the JSON backup and import it in the other installation. A debug build is for testing. Keep release keys and passwords outside Git.
 
-If you enable optional Firebase cloud sync in your own Firebase project, review `firestore.rules` and `security_spec.md` before deploying to production to ensure access rules match your project's quota and authentication settings.
+## Data and optional services
 
----
+Progress and transcripts stay in local storage by default. Dictation uses the device's speech service, which may process audio online. A full JSON backup can contain your transcripts.
 
-## License
+The optional Express server reads `GEMINI_API_KEY` for online feedback. Optional Firebase authentication and manual summary backup require a configured project. See [the security notes](security_spec.md) and [Firestore rules](firestore.rules). Neither service is configured in the standalone debug build.
 
-Apache-2.0
+## Technology and licence
+
+React 19, TypeScript, Vite, Tailwind CSS, Capacitor, Express and optional Firebase services.
+
+Apache-2.0. Nunito and DM Sans are distributed under the [SIL Open Font License](public/licenses/).

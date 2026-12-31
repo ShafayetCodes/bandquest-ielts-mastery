@@ -17,10 +17,12 @@ export function PWAInstallButton() {
         onClick={() => {
           void install();
         }}
-        className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+        className="utility-button"
+        aria-label="Install app"
+        title="Install app"
       >
         <Download className="w-4 h-4" aria-hidden="true" />
-        <span>Install App</span>
+        <span>Install app</span>
       </button>
     );
   }
@@ -31,7 +33,9 @@ export function PWAInstallButton() {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="tactile-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="utility-button"
+          aria-label="Install app"
+          title="Install app"
         >
           <Smartphone className="w-4 h-4" aria-hidden="true" />
           <span>Install</span>
@@ -66,7 +70,8 @@ export function PWAInstallButton() {
                   Scroll down and tap <strong className="text-slate-900">Add to Home Screen</strong>.
                 </li>
                 <li>
-                  Tap <strong className="text-slate-900">Add</strong> to launch BandQuest offline like a native app.
+                  Tap <strong className="text-slate-900">Add</strong> to launch BandQuest offline like a
+                  native app.
                 </li>
               </ol>
               <button

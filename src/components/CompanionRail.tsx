@@ -1,30 +1,9 @@
-import {
-  Flame,
-  Heart,
-  Shield,
-  Target,
-  ArrowRight,
-  Sparkles,
-  Award,
-  Trophy,
-  Zap,
-  Star,
-  Headphones,
-  Mic,
-  Compass,
-} from 'lucide-react';
-import type {
-  NavTab,
-  ProjectedScoreReport,
-  SkillDiagnosis,
-  UserProgress,
-} from '../types/ielts';
+import { ArrowRight, Award, Check, ChevronRight, Flame, Heart, Shield, Target, Zap } from 'lucide-react';
+import type { NavTab, ProjectedScoreReport, SkillDiagnosis, UserProgress } from '../types/ielts';
 import { getTodayIsoDate } from '../utils/ieltsScoring';
-import {
-  calculateXpLevel,
-  evaluateAchievements,
-  type AchievementBadge,
-} from '../utils/achievements';
+import { calculateXpLevel, evaluateAchievements } from '../utils/achievements';
+import { skills } from './LearningPathView';
+import { IELTS_UNITS } from '../data/ieltsCurriculum';
 
 interface CompanionRailProps {
   activeTab: NavTab;
@@ -34,41 +13,47 @@ interface CompanionRailProps {
   onChangeTargetBand: (band: number) => void;
   onLaunchLesson: (lessonId: string) => void;
   onRefillHearts: () => void;
-  onOpenAnalytics: () => void;
+  onOpenAnalytics: (badges?: boolean) => void;
 }
 
-const TARGET_OPTIONS = [6.5, 7.0, 7.5, 8.0, 8.5];
+export function DailyGoal({ progress }: { progress: UserProgress }) {
+  const { todayXp, dailyXpGoal } = progress;
+  const percent = Math.min(100, (todayXp / Math.max(1, dailyXpGoal)) * 100);
+  return (
+    <div className="daily-goal">
+      <span>
+        <Zap size={20} stroke="#d38300" fill="#ffc52b" aria-hidden="true" />
+        {percent === 100 ? 'Goal reached' : 'Daily goal'}
+      </span>
+      <div className="meter">
+        <i style={{ width: `${percent}%` }} />
+      </div>
+      <strong data-testid="daily-xp-progress">
+        {todayXp} / {dailyXpGoal} XP
+      </strong>
+    </div>
+  );
+}
 
-const SKILL_ROWS: { key: 'listening' | 'reading' | 'writing' | 'speaking'; label: string; barClass: string }[] = [
-  { key: 'listening', label: 'Listening', barClass: 'bg-sky-600' },
-  { key: 'reading', label: 'Reading', barClass: 'bg-emerald-600' },
-  { key: 'writing', label: 'Writing', barClass: 'bg-indigo-600' },
-  { key: 'speaking', label: 'Speaking', barClass: 'bg-orange-500' },
-];
-
-const BADGE_ICON_MAP: Record<AchievementBadge['iconKey'], typeof Star> = {
-  flame: Flame,
-  trophy: Trophy,
-  star: Star,
-  headphones: Headphones,
-  mic: Mic,
-  compass: Compass,
-  zap: Zap,
-  award: Award,
-};
-
-function getLast7Days(): { iso: string; short: string }[] {
-  const days: { iso: string; short: string }[] = [];
-  const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push({
-      iso: getTodayIsoDate(d),
-      short: labels[d.getDay()],
-    });
-  }
-  return days;
+function Week({ activeDates }: { activeDates: string[] }) {
+  return (
+    <div className="week">
+      {Array.from({ length: 7 }, (_, index) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - index));
+        const iso = getTodayIsoDate(d);
+        const studied = activeDates.includes(iso);
+        return (
+          <div key={iso} title={iso}>
+            <span>{d.toLocaleDateString('en', { weekday: 'short' })}</span>
+            <div className={studied ? 'studied' : index === 6 ? 'today' : ''}>
+              {studied ? <Check size={16} strokeWidth={3} aria-label="Studied" /> : d.getDate()}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export function CompanionRail({
@@ -81,279 +66,122 @@ export function CompanionRail({
   onRefillHearts,
   onOpenAnalytics,
 }: CompanionRailProps) {
-  const last7 = getLast7Days();
-  const xpPct = Math.min(100, Math.round((progress.todayXp / Math.max(1, progress.dailyXpGoal)) * 100));
-  const levelInfo = calculateXpLevel(progress.xp);
+  const level = calculateXpLevel(progress.xp);
   const badges = evaluateAchievements(progress);
-  const unlockedBadges = badges.filter((b) => b.unlocked);
+  const count = badges.filter((b) => b.unlocked).length;
+  const complete = projected.measuredSkills.length === IELTS_UNITS.length;
+  const priority = diagnosis.priorityAction;
 
   return (
-    <aside aria-label="Study companion summary" className="space-y-5">
-      {/* Projected IELTS Band Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-slate-500">Projected IELTS Band</p>
-            <div className="mt-1 flex items-baseline gap-2.5">
-              <span
-                data-testid="projected-overall-band"
-                className="text-3xl font-extrabold text-slate-900 font-mono tabular-nums"
-              >
-                {projected.bands.overall.toFixed(1)}
-              </span>
-              <span className="text-xs font-semibold text-emerald-700">
-                {projected.readinessLabel}
-              </span>
-            </div>
-          </div>
-          {activeTab !== 'analytics' && (
-            <button
-              type="button"
-              onClick={onOpenAnalytics}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              Full report
-            </button>
-          )}
+    <aside aria-label="Study companion summary" className="companion">
+      <section className="surface">
+        <DailyGoal progress={progress} />
+        <div className="streak-head">
+          <Flame stroke="#f36b19" fill="#ffad3f" size={23} aria-hidden="true" />
+          <h2 data-testid="daily-streak-count">{progress.streakDays}-day streak</h2>
+          <span>Best {progress.longestStreak}</span>
         </div>
-
-        {/* Target Band segmented selector */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-              <Target className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-              Target Band
-            </span>
-            <span className="font-mono tabular-nums">
-              {projected.gapToTarget > 0
-                ? `${projected.gapToTarget.toFixed(1)} band to go`
-                : 'Target met'}
-            </span>
-          </div>
-          <div
-            role="group"
-            aria-label="Select target IELTS band"
-            className="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-xl"
-          >
-            {TARGET_OPTIONS.map((band) => {
-              const active = progress.targetBand === band;
-              return (
-                <button
-                  key={band}
-                  type="button"
-                  onClick={() => onChangeTargetBand(band)}
-                  className={`py-1.5 text-xs font-mono font-semibold tabular-nums rounded-lg transition-colors ${
-                    active
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {band.toFixed(1)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 4 Skill sub-bands */}
-        <div className="space-y-2.5 pt-1">
-          {SKILL_ROWS.map((row) => {
-            const val = projected.bands[row.key];
-            const pct = Math.min(100, Math.round((val / 9) * 100));
-            return (
-              <div key={row.key} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-700">{row.label}</span>
-                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {val.toFixed(1)}
-                  </span>
-                </div>
-                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${row.barClass}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <Week activeDates={progress.activeDates} />
       </section>
 
-      {/* Gamified Daily Streak, XP Level & Achievements Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center shrink-0">
-              <Flame className="w-5 h-5 text-orange-600" aria-hidden="true" />
-            </div>
-            <div>
-              <p
-                data-testid="daily-streak-count"
-                className="text-lg font-extrabold text-slate-900 leading-tight"
-              >
-                <span className="font-mono tabular-nums">{progress.streakDays}</span> day streak
-              </p>
-              <p className="text-xs text-slate-500">
-                Best <span className="font-mono tabular-nums">{progress.longestStreak}</span> · Level{' '}
-                <span className="font-mono tabular-nums">{levelInfo.level}</span> {levelInfo.title}
-              </p>
-            </div>
+      {activeTab !== 'analytics' && (
+        <section className="surface">
+          <div className="target-head">
+            <Target size={22} color="#007c5d" aria-hidden="true" />
+            <h2>Target band</h2>
+            <select
+              aria-label="Select target IELTS band"
+              value={progress.targetBand}
+              onChange={(e) => onChangeTargetBand(Number(e.target.value))}
+            >
+              {[5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map((band) => (
+                <option value={band} key={band}>
+                  {band.toFixed(1)}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-
-        {/* 7-day activity calendar */}
-        <div className="grid grid-cols-7 gap-1.5" aria-label="Last 7 days study streak">
-          {last7.map((day) => {
-            const active = progress.activeDates.includes(day.iso);
-            return (
-              <div key={day.iso} className="flex flex-col items-center gap-1">
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                    active
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-slate-100 text-slate-400'
-                  }`}
-                  title={`${day.iso}: ${active ? 'Completed' : 'Rest day'}`}
-                >
-                  {active ? '✓' : day.short}
-                </div>
-                <span className="text-[11px] text-slate-500 font-medium">{day.short}</span>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Daily XP Quest & Rank XP Progress */}
-        <div className="space-y-3 pt-2 border-t border-slate-100">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">Daily XP Quest</span>
-              <span
-                data-testid="daily-xp-progress"
-                className="font-mono font-semibold text-slate-900 tabular-nums"
-              >
-                {progress.todayXp} / {progress.dailyXpGoal} XP
-              </span>
-            </div>
-            <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-300"
-                style={{ width: `${xpPct}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs text-slate-600">
-              <span className="font-medium">
-                Rank XP · <span className="font-mono tabular-nums font-semibold text-slate-800">{levelInfo.currentXp}</span>
-              </span>
-              <span className="font-mono tabular-nums text-[11px] text-slate-500">
-                {levelInfo.xpToNext} XP to Lv {levelInfo.level + 1}
-              </span>
-            </div>
-            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-amber-500 rounded-full transition-all duration-300"
-                style={{ width: `${levelInfo.progressPercent}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Compact Achievement Badges Preview */}
-        <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-700">
-              Achievement Badges ·{' '}
-              <span data-testid="unlocked-badge-count" className="font-mono tabular-nums text-emerald-700">
-                {unlockedBadges.length}/{badges.length}
-              </span>
-            </span>
-            {activeTab !== 'analytics' && (
-              <button
-                type="button"
-                onClick={onOpenAnalytics}
-                className="font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-4"
-              >
-                View all
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {badges.slice(0, 4).map((badge) => {
-              const Icon = BADGE_ICON_MAP[badge.iconKey];
+          <div className="skill-list">
+            {IELTS_UNITS.map(({ skill, lessons }) => {
+              const { icon: Icon, label } = skills[skill];
+              const hasScore = projected.measuredSkills.includes(skill);
+              const earned = lessons.filter((l) => progress.completedLessons[l.id]).length;
               return (
-                <div
-                  key={badge.id}
-                  title={`${badge.title}: ${badge.description}`}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-xl border text-center ${
-                    badge.unlocked
-                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                      : 'bg-slate-50 border-slate-200/80 text-slate-400'
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 ${badge.unlocked ? 'text-emerald-700' : 'text-slate-400'}`}
-                    aria-hidden="true"
-                  />
-                  <span className="text-[10px] font-semibold leading-tight line-clamp-1">
-                    {badge.title.split(' ')[0]}
-                  </span>
+                <div data-skill={skill} key={skill}>
+                  <Icon size={18} strokeWidth={2.4} aria-hidden="true" />
+                  <span>{label}</span>
+                  <div className="meter" title={`${earned} of ${lessons.length} lessons`}>
+                    <i style={{ width: `${(100 * earned) / lessons.length}%` }} />
+                  </div>
+                  <b>
+                    {earned}/{lessons.length}
+                  </b>
+                  {hasScore && (
+                    <span className="sr-only">Estimated band {projected.bands[skill].toFixed(1)}</span>
+                  )}
                 </div>
               );
             })}
           </div>
-        </div>
+          <button type="button" onClick={() => onOpenAnalytics()} className="rail-link">
+            {complete ? (
+              <span data-testid="projected-overall-band">
+                Estimated band {projected.bands.overall.toFixed(1)}
+              </span>
+            ) : (
+              'View progress'
+            )}
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </section>
+      )}
 
-        {/* Hearts & Streak Freeze row */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-          <div className="flex items-center gap-3 text-slate-700 font-medium">
-            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" aria-hidden="true" />
-              {progress.hearts}/{progress.maxHearts}
+      <section className="surface">
+        <div className="rank-head">
+          <Award size={24} stroke="#8153c5" aria-hidden="true" />
+          <h2>Level {level.level}</h2>
+          <span>{progress.xp} XP</span>
+        </div>
+        <p className="mt-3 mb-2 text-sm text-slate-600">
+          {level.title} · {level.xpToNext} XP to level {level.level + 1}
+        </p>
+        <div className="meter">
+          <i style={{ width: `${level.progressPercent}%`, background: '#9469da' }} />
+        </div>
+        {activeTab !== 'analytics' && (
+          <button type="button" onClick={() => onOpenAnalytics(true)} className="rail-link">
+            <span data-testid="unlocked-badge-count">
+              {count} of {badges.length} badges
             </span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-              <Shield className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
-              {progress.streakFreezes} freeze
-            </span>
-          </div>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        )}
+        <div className="perks">
+          <span>
+            <Heart size={16} color="#e74165" fill="#ff7186" aria-label="Hearts" />
+            {progress.hearts}/{progress.maxHearts}
+          </span>
+          <span>
+            <Shield size={16} color="#2576c4" />
+            {progress.streakFreezes} freeze
+          </span>
           {progress.hearts < progress.maxHearts && (
-            <button
-              type="button"
-              onClick={onRefillHearts}
-              className="font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
-            >
+            <button type="button" onClick={onRefillHearts}>
               Refill free
             </button>
           )}
         </div>
       </section>
 
-      {/* Priority Weak-Spot Coach Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-          <span>Highest-Impact Focus</span>
-        </div>
-        <h3 className="text-base font-bold text-slate-900">
-          {diagnosis.priorityAction.headline}
-        </h3>
-        <p className="text-sm text-slate-600 leading-relaxed">
-          {diagnosis.priorityAction.detail}
-        </p>
-        <button
-          type="button"
-          onClick={() => onLaunchLesson(diagnosis.priorityAction.lessonId)}
-          className="tactile-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold border-b-4 border-emerald-800"
-        >
-          <span>Practice Weak Spot</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </section>
+      {diagnosis.weaknesses.length > 0 && (
+        <section className="surface">
+          <h2>{priority.headline}</h2>
+          <p className="mt-3 text-sm text-slate-600 leading-relaxed">{priority.detail}</p>
+          <button type="button" className="rail-link" onClick={() => onLaunchLesson(priority.lessonId)}>
+            Practise this skill <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </section>
+      )}
     </aside>
   );
 }
-

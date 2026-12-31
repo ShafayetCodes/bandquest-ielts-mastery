@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useState, useEffect } from 'react';
 import {
   Clock,
@@ -43,10 +44,7 @@ interface CompletedReportState {
   speakingEval?: SpeakingEvaluation;
 }
 
-export function MockTestsView({
-  mockAttempts,
-  onRecordMockAttempt,
-}: MockTestsViewProps) {
+export function MockTestsView({ mockAttempts, onRecordMockAttempt }: MockTestsViewProps) {
   const [activeMock, setActiveMock] = useState<IeltsMockTest | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -56,7 +54,7 @@ export function MockTestsView({
   const [report, setReport] = useState<CompletedReportState | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [trophyFailed, setTrophyFailed] = useState(false);
+  const [deadline, setDeadline] = useState(0);
 
   useEffect(() => {
     return () => stopSpeakingAudio();
@@ -64,12 +62,21 @@ export function MockTestsView({
 
   useEffect(() => {
     if (!activeMock || report) return;
-    if (secondsLeft <= 0) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeMock, report, secondsLeft]);
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [activeMock, report, deadline]);
+
+  useEffect(() => {
+    stopSpeakingAudio();
+    setIsPlayingAudio(false);
+    setShowScript(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeMock, currentIdx, report?.attempt.id]);
 
   const startMock = (mock: IeltsMockTest) => {
     stopSpeakingAudio();
@@ -77,6 +84,7 @@ export function MockTestsView({
     setCurrentIdx(0);
     setAnswers({});
     setSecondsLeft(mock.durationMinutes * 60);
+    setDeadline(Date.now() + mock.durationMinutes * 60_000);
     setShowScript(false);
     setReport(null);
     setAiError(null);
@@ -88,8 +96,9 @@ export function MockTestsView({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  const hasAnswer = Object.values(answers).some((answer) => answer.trim());
   const handleSubmitMock = () => {
-    if (!activeMock) return;
+    if (!activeMock || report || !hasAnswer) return;
     stopSpeakingAudio();
     setIsPlayingAudio(false);
 
@@ -166,9 +175,7 @@ export function MockTestsView({
     });
 
     const overallBand =
-      bandValues.length > 0
-        ? roundIeltsBand(bandValues.reduce((a, b) => a + b, 0) / bandValues.length)
-        : 5.5;
+      bandValues.length > 0 ? roundIeltsBand(bandValues.reduce((a, b) => a + b, 0) / bandValues.length) : 5.5;
 
     const accuracyPercent =
       objectiveTotal > 0
@@ -187,8 +194,8 @@ export function MockTestsView({
       subSkillScores,
       notes:
         overallBand >= 7.5
-          ? 'Strong exam calibration across tested sections.'
-          : 'Review missed rationales below and drill your lowest sub-skill.',
+          ? 'Review your answers and try a different section.'
+          : 'Check the explanations below for any questions you missed.',
     };
 
     onRecordMockAttempt(attempt, subSkillDeltas);
@@ -201,6 +208,15 @@ export function MockTestsView({
     });
   };
 
+  useEffect(() => {
+    if (!activeMock || report || secondsLeft > 0) return;
+    if (hasAnswer) handleSubmitMock();
+    else {
+      setActiveMock(null);
+      setAiError('Time is up. You didn’t answer any questions, so no result was saved.');
+    }
+  }, [secondsLeft, activeMock, report, hasAnswer]);
+
   const handleRunAiWritingReview = async () => {
     if (!report) return;
     const writingQ = report.mock.questions.find((q) => q.isWritingTask);
@@ -211,7 +227,9 @@ export function MockTestsView({
       return;
     }
     if (!navigator.onLine) {
-      setAiError('You are currently offline. Your instant offline IELTS rubric score is already shown above.');
+      setAiError(
+        'You are currently offline. Your instant offline IELTS rubric score is already shown above.'
+      );
       return;
     }
 
@@ -272,17 +290,17 @@ export function MockTestsView({
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Mock Center</span>
+            <span>Back to tests</span>
           </button>
         </div>
 
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-emerald-700">Mock Exam Report Saved Locally</p>
+              <p className="text-xs font-semibold text-emerald-700">Practice results</p>
               <h1 className="text-2xl font-extrabold text-slate-900">{report.mock.title}</h1>
               <p className="text-sm text-slate-600">
-                Completed {report.attempt.dateIso} · Official 0.5-band IELTS rounding applied
+                Completed {report.attempt.dateIso} · Estimated scores for practice only
               </p>
             </div>
             <div className="px-6 py-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center shrink-0">
@@ -314,13 +332,15 @@ export function MockTestsView({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-bold text-slate-900">
-                    Writing Task 2 Rubric ({report.writingEval.source === 'ai' ? 'AI Examiner Review' : 'Instant Offline Rubric'})
+                    Writing Task 2 Rubric (
+                    {report.writingEval.source === 'ai' ? 'AI Examiner Review' : 'Instant Offline Rubric'})
                   </h2>
                   <p className="text-xs text-slate-600 font-mono tabular-nums">
-                    {report.writingEval.wordCount} words · Overall Band {report.writingEval.overallBand.toFixed(1)}
+                    {report.writingEval.wordCount} words · Overall Band{' '}
+                    {report.writingEval.overallBand.toFixed(1)}
                   </p>
                 </div>
-                {report.writingEval.source === 'offline' && (
+                {report.writingEval.source === 'offline' && !Capacitor.isNativePlatform() && (
                   <button
                     type="button"
                     disabled={aiLoading}
@@ -334,7 +354,10 @@ export function MockTestsView({
               </div>
 
               {aiError && (
-                <p role="alert" className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2"
+                >
                   {aiError}
                 </p>
               )}
@@ -422,7 +445,8 @@ export function MockTestsView({
                       )}
                     </div>
                     <p className="text-xs text-slate-600">
-                      Your answer: <span className="font-semibold text-slate-800">{userVal.slice(0, 180)}</span>
+                      Your answer:{' '}
+                      <span className="font-semibold text-slate-800">{userVal.slice(0, 180)}</span>
                       {isObjective && !correct && q.correctAnswer && (
                         <>
                           {' · '}Correct answer:{' '}
@@ -470,7 +494,7 @@ export function MockTestsView({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-mono text-sm font-bold tabular-nums">
               <Clock className="w-4 h-4 text-emerald-700" aria-hidden="true" />
               <span>{formatTimer(secondsLeft)}</span>
@@ -478,15 +502,20 @@ export function MockTestsView({
             <button
               type="button"
               onClick={handleSubmitMock}
+              disabled={!hasAnswer}
               className="tactile-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold border-b-4 border-emerald-800 whitespace-nowrap"
             >
-              Submit Mock
+              Submit test
             </button>
           </div>
         </div>
 
         {/* Question Navigator */}
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Mock question navigator">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="tablist"
+          aria-label="Mock question navigator"
+        >
           {activeMock.questions.map((item, idx) => {
             const answered = Boolean((answers[item.id] || '').trim());
             const active = idx === currentIdx;
@@ -533,7 +562,10 @@ export function MockTestsView({
                       playSpokenScript(q.audioScript!, {
                         onStart: () => setIsPlayingAudio(true),
                         onEnd: () => setIsPlayingAudio(false),
-                        onError: () => setIsPlayingAudio(false),
+                        onError: () => {
+                          setIsPlayingAudio(false);
+                          setShowScript(true);
+                        },
                       });
                     }
                   }}
@@ -642,7 +674,7 @@ export function MockTestsView({
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+          <div className="flex items-center flex-wrap gap-3 justify-between pt-4 border-t border-slate-100">
             <button
               type="button"
               disabled={currentIdx === 0}
@@ -657,15 +689,16 @@ export function MockTestsView({
                 onClick={() => setCurrentIdx((i) => i + 1)}
                 className="tactile-btn px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
               >
-                Next Question
+                Next
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleSubmitMock}
+                disabled={!hasAnswer}
                 className="tactile-btn px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border-b-4 border-emerald-800"
               >
-                Finish & Grade Mock
+                Finish test
               </button>
             )}
           </div>
@@ -677,37 +710,30 @@ export function MockTestsView({
   // Mock Test Catalog Hub
   return (
     <div className="space-y-8">
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-xl">
-          <p className="text-xs font-semibold text-emerald-700">Timed IELTS Exam Simulation</p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Calibrate your real exam band score
-          </h1>
-          <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
-            Take a full 4-skill mini-mock or drill individual sections under timed pressure. Official 0.5-band scores compute instantly offline and feed straight into your projected Band score.
+      <section className="practice-intro exams">
+        <div>
+          <p className="eyebrow">IELTS Academic</p>
+          <h1>Timed mock tests</h1>
+          <p>
+            Try all four skills or focus on one. Get an estimated band and review your answers when the timer
+            ends.
           </p>
         </div>
-        <div className="w-24 h-24 rounded-2xl bg-[#F8FAFC] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-          {!trophyFailed ? (
-            <img
-              src="/src/assets/images/mock_exam_trophy_1798713422264.jpg"
-              alt="Academic IELTS exam laurel trophy"
-              referrerPolicy="no-referrer"
-              onError={() => setTrophyFailed(true)}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <Award className="w-10 h-10 text-amber-500" aria-hidden="true" />
-          )}
-        </div>
+        <Award aria-hidden="true" />
       </section>
+      {aiError && (
+        <p role="status" className="text-slate-700">
+          {aiError}
+        </p>
+      )}
 
       {/* Mock Catalog Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="mock-list grid grid-cols-1 sm:grid-cols-2 gap-5">
         {IELTS_MOCK_TESTS.map((mock) => (
           <article
             key={mock.id}
-            className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5"
+            data-skill={mock.mode}
+            className="surface flex flex-col justify-between gap-4"
           >
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
@@ -733,7 +759,7 @@ export function MockTestsView({
                 className="tactile-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border-b-4 border-emerald-800 whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 fill-white" aria-hidden="true" />
-                <span>Start Mock</span>
+                <span>Start test</span>
               </button>
             </div>
           </article>
@@ -743,15 +769,13 @@ export function MockTestsView({
       {/* Recent Mock History Table */}
       <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">Recent Mock Test History</h2>
+          <h2 className="text-base font-bold text-slate-900">Recent tests</h2>
           <span className="text-xs text-slate-500 font-mono tabular-nums">
             {mockAttempts.length} recorded
           </span>
         </div>
         {mockAttempts.length === 0 ? (
-          <div className="p-6 text-sm text-slate-500">
-            No mock attempts recorded yet. Complete any timed mock above to log your first score.
-          </div>
+          <div className="p-6 text-sm text-slate-500">Your completed tests will appear here.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
