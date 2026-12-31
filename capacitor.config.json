@@ -1,0 +1,11 @@
+{
+  "appId": "com.bandquest.ielts",
+  "appName": "BandQuest IELTS",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F8FAFC"
+  }
+}
